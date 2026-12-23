@@ -1,0 +1,460 @@
+{
+  "badminton": [
+    {
+      "name": "locker-room-tall-lockers",
+      "position": [
+        -5.7,
+        0,
+        -10.85
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "locker-room-tall-lockers",
+      "position": [
+        -4.45,
+        0,
+        -10.85
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "locker-room-tall-lockers",
+      "position": [
+        4.45,
+        0,
+        -10.85
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "locker-room-tall-lockers",
+      "position": [
+        5.7,
+        0,
+        -10.85
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "locker-room-bench",
+      "position": [
+        -6.35,
+        0,
+        7
+      ],
+      "rotation": 1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "locker-room-bench",
+      "position": [
+        -6.35,
+        0,
+        5.7
+      ],
+      "rotation": 1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "locker-room-bench",
+      "position": [
+        -6.35,
+        0,
+        -1
+      ],
+      "rotation": 1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "locker-room-bench",
+      "position": [
+        -6.35,
+        0,
+        -2.3
+      ],
+      "rotation": 1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "locker-room-bench",
+      "position": [
+        -6.35,
+        0,
+        -7
+      ],
+      "rotation": 1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "badminton-shuttlecock",
+      "position": [
+        1.7,
+        0.04,
+        5.3
+      ],
+      "rotation": 0,
+      "height": 0.088
+    }
+  ],
+  "fitness": [
+    {
+      "name": "treadmill",
+      "position": [
+        -4.58,
+        0,
+        5
+      ],
+      "rotation": -1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "treadmill",
+      "position": [
+        -4.58,
+        0,
+        3.45
+      ],
+      "rotation": -1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "treadmill",
+      "position": [
+        -4.58,
+        0,
+        1.9
+      ],
+      "rotation": -1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "treadmill",
+      "position": [
+        -4.58,
+        0,
+        0.35
+      ],
+      "rotation": -1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "power-rack",
+      "position": [
+        -2.8,
+        0,
+        -5.83
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "power-rack",
+      "position": [
+        0.15,
+        0,
+        -5.83
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "power-rack",
+      "position": [
+        3.1,
+        0,
+        -5.83
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "weight-bench",
+      "position": [
+        -2.7,
+        0,
+        -4.28
+      ],
+      "rotation": -0.38,
+      "height": null
+    },
+    {
+      "name": "weight-bench",
+      "position": [
+        0.4,
+        0,
+        -4.28
+      ],
+      "rotation": 0.17,
+      "height": null
+    },
+    {
+      "name": "weight-bench",
+      "position": [
+        3.1,
+        0,
+        -4.28
+      ],
+      "rotation": 0.17,
+      "height": null
+    },
+    {
+      "name": "dumbbell-rack",
+      "position": [
+        2.48,
+        0,
+        2.4
+      ],
+      "rotation": -1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "dumbbell-rack",
+      "position": [
+        2.48,
+        0,
+        0.85
+      ],
+      "rotation": -1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "dumbbell-rack",
+      "position": [
+        2.48,
+        0,
+        -0.7
+      ],
+      "rotation": -1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "dumbbell-rack",
+      "position": [
+        2.48,
+        0,
+        -2.25
+      ],
+      "rotation": -1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "weight-bench",
+      "position": [
+        -0.47,
+        0,
+        2.43
+      ],
+      "rotation": 1.12,
+      "height": null
+    },
+    {
+      "name": "potted_plant_02",
+      "position": [
+        -5.3,
+        0,
+        -3.45
+      ],
+      "rotation": 0.67,
+      "height": 1.71
+    },
+    {
+      "name": "folded-towel-stack",
+      "position": [
+        -0.4,
+        0.44,
+        2.45
+      ],
+      "rotation": 0,
+      "height": null
+    }
+  ],
+  "salon": [
+    {
+      "name": "barber-chair",
+      "position": [
+        -2.98,
+        0,
+        6
+      ],
+      "rotation": -1.5707963267948966,
+      "height": 1.39
+    },
+    {
+      "name": "folded-towel-stack",
+      "position": [
+        -4.45,
+        0.93,
+        5.22
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "barber-chair",
+      "position": [
+        -2.98,
+        0,
+        2
+      ],
+      "rotation": -1.5707963267948966,
+      "height": 1.39
+    },
+    {
+      "name": "folded-towel-stack",
+      "position": [
+        -4.45,
+        0.93,
+        1.22
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "potted_plant_04",
+      "position": [
+        -4.44,
+        0.93,
+        1.72
+      ],
+      "rotation": 0.3,
+      "height": 0.25
+    },
+    {
+      "name": "barber-chair",
+      "position": [
+        -2.98,
+        0,
+        -2
+      ],
+      "rotation": -1.5707963267948966,
+      "height": 1.39
+    },
+    {
+      "name": "folded-towel-stack",
+      "position": [
+        -4.45,
+        0.93,
+        -2.7800000000000002
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "barber-chair",
+      "position": [
+        -2.98,
+        0,
+        -6
+      ],
+      "rotation": -1.5707963267948966,
+      "height": 1.39
+    },
+    {
+      "name": "folded-towel-stack",
+      "position": [
+        -4.45,
+        0.93,
+        -6.78
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "potted_plant_04",
+      "position": [
+        -4.44,
+        0.93,
+        -6.28
+      ],
+      "rotation": 0.3,
+      "height": 0.25
+    },
+    {
+      "name": "potted_plant_02",
+      "position": [
+        -3.98,
+        0,
+        -0.14
+      ],
+      "rotation": 0.35,
+      "height": 1.39
+    },
+    {
+      "name": "potted_plant_02",
+      "position": [
+        0.28,
+        0,
+        -6.15
+      ],
+      "rotation": -0.6,
+      "height": 1.84
+    },
+    {
+      "name": "ribbed-white-vase",
+      "position": [
+        0.7,
+        1.115,
+        -7.5
+      ],
+      "rotation": 0,
+      "height": null
+    }
+  ],
+  "carwash": [
+    {
+      "name": "family-sedan",
+      "position": [
+        0,
+        0.018,
+        0
+      ],
+      "rotation": 0,
+      "height": null
+    },
+    {
+      "name": "tool-chest-bench",
+      "position": [
+        -4.27,
+        0,
+        -1.86
+      ],
+      "rotation": 1.5707963267948966,
+      "height": null
+    },
+    {
+      "name": "hose-reel",
+      "position": [
+        -3.38,
+        0,
+        1.87
+      ],
+      "rotation": 0.56,
+      "height": null
+    },
+    {
+      "name": "all_purpose_cleaner",
+      "position": [
+        -3.04,
+        0,
+        2.18
+      ],
+      "rotation": 1.14,
+      "height": 0.33
+    },
+    {
+      "name": "folded-towel-stack",
+      "position": [
+        -3.24,
+        0.012,
+        2.71
+      ],
+      "rotation": 0,
+      "height": null
+    }
+  ]
+}

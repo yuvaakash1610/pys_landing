@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Production build
+dist/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Large raw source files (Blender masters & Sketchfab downloads, ~666 MB)
+# Use Git LFS if you want to version these.
+asset-source/
+
+# Generated browser test screenshots & reports (~67 MB)
+test-evidence/

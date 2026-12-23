@@ -1,0 +1,227 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useGLTF } from '@react-three/drei'
+import * as THREE from 'three'
+import { KTX2Loader } from 'three-stdlib'
+import { smooth, services } from './timeline.js'
+function screenTexture(invalidate:()=>void) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 1120
+  const g = c.getContext('2d')!
+  const round = (x:number,y:number,w:number,h:number,r:number,fill:string) => {
+    g.fillStyle=fill; g.beginPath(); g.roundRect(x,y,w,h,r); g.fill()
+  }
+  const write = (s:string,x:number,y:number,size:number,weight:number,color:string) => {
+    g.font=weight+' '+size+'px Arial'; g.fillStyle=color; g.fillText(s,x,y)
+  }
+  const draw = (photo?: HTMLImageElement) => {
+    g.clearRect(0,0,512,1120)
+    round(0,0,512,1120,43,'#f8f5ee')
+    write('9:41',38,49,24,700,'#24221e')
+    write('•••  ▰',410,48,22,700,'#24221e')
+    round(196,17,120,29,16,'#111214')
+    round(30,88,46,46,13,'#f36e31')
+    write('P',42,123,32,800,'#fff7e8')
+    write('PickYourSlot',87,121,30,800,'#26221e')
+    write('Find your slot',30,207,49,800,'#22211e')
+    write('Discover services near you',32,244,25,400,'#716b62')
+    round(30,272,244,52,25,'#eae5da')
+    write('⌖  Chennai',49,307,24,700,'#4f483e')
+    write('Popular nearby',30,390,32,800,'#27221c')
+    round(30,415,452,265,22,'#386343')
+    if (photo) {
+      g.save(); g.beginPath(); g.roundRect(30,415,452,265,22); g.clip()
+      g.drawImage(photo,30,415,452,265); g.restore()
+    }
+    round(45,430,102,35,17,'#f46f32')
+    write('SPORTS',58,454,18,800,'#fff')
+    write('Football',32,727,35,800,'#24211d')
+    write('Explore local pitches',32,760,23,400,'#746b60')
+    write('Choose a time',32,830,29,800,'#24211d')
+    for (let i=0;i<3;i++) {
+      round(30+i*153,853,141,55,14,i===1?'#ed672d':'#e8e2d6')
+      write(['09:00','11:30','02:00'][i],52+i*153,889,23,700,i===1?'#fff':'#50483d')
+    }
+    round(30,944,452,66,22,'#ed672d')
+    write('Explore slots   →',143,988,27,800,'#fff')
+    round(188,1080,136,8,4,'#292723')
+  }
+  draw()
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4
+  const img=new Image(); img.onload=()=>{draw(img); t.needsUpdate=true;invalidate()}; img.src='/assets/football.jpg'
+  return t
+}
+
+const basisLoaders=new WeakMap<THREE.WebGLRenderer,KTX2Loader>()
+export function basisExtension(gl:THREE.WebGLRenderer) {
+  let k=basisLoaders.get(gl)
+  if(!k){k=new KTX2Loader().setTranscoderPath('/basis/').detectSupport(gl);basisLoaders.set(gl,k)}
+  return (loader:Parameters<NonNullable<Parameters<typeof useGLTF>[3]>>[0])=>{loader.setKTX2Loader(k!)}
+}
+function useLicensed(name:string) {
+  const gl=useThree(s=>s.gl)
+  const extend=useMemo(()=>basisExtension(gl),[gl])
+  const {scene}=useGLTF('/models/licensed/'+(name==='family-sedan'?'family-sedan-optimized':name)+'.glb',true,true,extend)
+  return useMemo(()=>{
+    const obj=scene.clone(true)
+    obj.updateMatrixWorld(true)
+    obj.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true}})
+    return obj
+  },[scene])
+}
+function boundsOf(obj:THREE.Object3D) {
+  const box=new THREE.Box3().setFromObject(obj)
+  return {center:box.getCenter(new THREE.Vector3()),size:box.getSize(new THREE.Vector3()),box}
+}
+export function Licensed({name,position,height,width,scale,rotation=0,ground=true}:{
+  name:string;position:[number,number,number];height?:number;width?:number;
+  scale?:[number,number,number];rotation?:number;ground?:boolean
+}) {
+  const obj=useLicensed(name)
+  const b=useMemo(()=>boundsOf(obj),[obj])
+  const s=height?height/b.size.y:width?width/b.size.x:1
+  const factors=scale||[s,s,s]
+  const lamps=useMemo(()=>{
+    const list:THREE.MeshStandardMaterial[]=[]
+    if(name==='floodlight-mast'||name==='family-sedan') obj.traverse(o=>{
+      if(o instanceof THREE.Mesh) {
+        const m=(o.material as THREE.MeshStandardMaterial).clone()
+        o.material=m
+        if(m.name==='flood_lens') list.push(m)
+        if(m.name==='paint'||m.name==='paint_body'){
+          m.color.set('#283947');m.metalness=.83;m.roughness=.19
+          ;(m as THREE.MeshPhysicalMaterial).clearcoat=0
+        }
+        if(name==='family-sedan'&&['glass','lens','lens_red'].includes(m.name)){
+          ;(m as THREE.MeshPhysicalMaterial).transmission=0
+          m.transparent=true
+          m.opacity=m.name==='glass' ? .32 : .58
+          m.depthWrite=false
+        }
+        if(m.name==='light_front'||m.name==='projector') m.emissiveIntensity=3
+      }
+    })
+    return list
+  },[obj,name])
+  const world=useThree(s=>s.scene)
+  useFrame(()=>{
+    if(name==='floodlight-mast'){
+      const p=world.userData.progress as number||0
+      const level=p>8?1:smooth((p-.61)/.51)
+      for(const m of lamps) m.emissiveIntensity=.2+level*9
+    }
+  })
+  return <group position={position} rotation={[0,rotation,0]}>
+    <group scale={factors}>
+      <group position={[-b.center.x,ground?-b.box.min.y:-b.center.y,-b.center.z]}>
+        <primitive object={obj}/>
+      </group>
+    </group>
+  </group>
+}
+export function FloorProp({name,position,length,angle=0}:{name:string;position:[number,number,number];length:number;angle?:number}) {
+  const obj=useLicensed(name)
+  const prepared=useMemo(()=>{
+    obj.rotation.x=Math.PI/2
+    obj.updateMatrixWorld(true)
+    return boundsOf(obj)
+  },[obj])
+  const s=length/Math.max(prepared.size.x,prepared.size.z)
+  return <group position={position} rotation={[0,angle,0]}>
+    <group scale={s}><group position={[-prepared.center.x,-prepared.box.min.y,-prepared.center.z]}>
+      <primitive object={obj}/>
+    </group></group>
+  </group>
+}
+export function Product({booking=false,date,slot,selected}:{booking?:boolean;date:string;slot:string;selected:number}) {
+  const phone=useLicensed('smartphone'), clock=useLicensed('wall-clock')
+  const invalidate=useThree(s=>s.invalidate)
+  const world=useThree(s=>s.scene)
+  const screen=useMemo(()=>screenTexture(invalidate),[invalidate])
+  const bookingScreen=useMemo(()=>panelTexture('phone',date,slot,selected),[date,slot,selected])
+  const pb=useMemo(()=>boundsOf(phone),[phone])
+  const cb=useMemo(()=>boundsOf(clock),[clock])
+  const display=useMemo(()=>{
+    const obj=phone.getObjectByName('screen')
+    if(!(obj instanceof THREE.Mesh)) return null
+    const geometry=obj.geometry.clone()
+    geometry.computeBoundingBox()
+    const bounds=geometry.boundingBox!
+    const positions=geometry.getAttribute('position')
+    const uv=new Float32Array(positions.count*2)
+    for(let i=0;i<positions.count;i++){
+      uv[i*2]=(positions.getX(i)-bounds.min.x)/(bounds.max.x-bounds.min.x)
+      uv[i*2+1]=(positions.getY(i)-bounds.min.y)/(bounds.max.y-bounds.min.y)
+    }
+    geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2))
+    obj.geometry=geometry
+    obj.material=new THREE.MeshBasicMaterial({map:booking?bookingScreen:screen,toneMapped:false,side:THREE.DoubleSide})
+    obj.position.z+=.0001
+    return {geometry,material:obj.material}
+  },[phone,booking,bookingScreen,screen])
+  const hour=useMemo(()=>clock.getObjectByName('hand_hour'),[clock])
+  const minute=useMemo(()=>clock.getObjectByName('hand_minute'),[clock])
+  const second=useMemo(()=>clock.getObjectByName('hand_second'),[clock])
+  const group=useRef<THREE.Group>(null)
+  useEffect(()=>()=>screen.dispose(),[screen])
+  useEffect(()=>()=>bookingScreen.dispose(),[bookingScreen])
+  useEffect(()=>()=>{display?.geometry.dispose();display?.material.dispose()},[display])
+  useFrame(()=>{
+    const p=world.userData.progress as number||0
+    if(group.current&&!booking) group.current.rotation.set(-.055+Math.sin(p*2)*.035,-.24+p*.30,-.12+p*.20)
+    if(hour) hour.rotation.z=-(10+10/60+p*.12)*Math.PI/6
+    if(minute) minute.rotation.z=-(10+p*1.2)*Math.PI/30
+    if(second) second.rotation.z=-p*.25
+  })
+  return <group ref={group}>
+    <group scale={4.08/pb.size.y}>
+      <group position={[-pb.center.x,-pb.center.y,-pb.center.z]}>
+        <primitive object={phone}/>
+      </group>
+    </group>
+    <group position={booking?[1.96,.88,-.65]:[-1.55,.55,-.4]} scale={(booking?2.06:2.56)/cb.size.y}>
+      <group position={[-cb.center.x,-cb.center.y,-cb.center.z]}><primitive object={clock}/></group>
+    </group>
+  </group>
+}
+
+function panelTexture(kind:string,date:string,slot:string,selected:number) {
+  const c=document.createElement('canvas'); c.width=512; c.height=kind==='phone'?1024:420
+  const g=c.getContext('2d')!
+  const h=c.height
+  g.fillStyle='#f4efe4'; g.fillRect(0,0,512,h)
+  const text=(s:string,x:number,y:number,size:number,color='#28231f',weight=700)=>{
+    g.fillStyle=color;g.font=weight+' '+size+'px Arial';g.fillText(s,x,y)
+  }
+  text('PICK YOUR SLOT',32,49,21,'#b34c21',800)
+  if(kind==='phone') {
+    text('Booking summary',32,150,38)
+    text(services[selected].name,32,225,34)
+    text(date,32,290,25,'#655c50'); text(slot,32,334,25,'#655c50')
+    g.fillStyle='#e66b32';g.fillRect(32,400,448,65)
+    text('Demo confirmed',128,443,25,'#ffffff')
+  } else if(kind==='calendar') {
+    text('Your calendar',32,110,39)
+    text(date,32,157,24,'#655c50')
+    for(let i=0;i<7;i++){
+      g.fillStyle=i===0?'#eb6b31':'#e4ddce';g.fillRect(32+i*65,185,54,60)
+      text(String(i+1).padStart(2,'0'),40+i*65,225,21,i===0?'white':'#40372d')
+    }
+    text('Available slots',32,310,25)
+    text(slot+'   /   '+services[selected].name,32,360,26,'#b34c21')
+  } else {
+    text('Booking confirmed',32,116,36)
+    text(services[selected].name+'  ·  '+slot,32,180,27)
+    text(date,32,225,24,'#655c50')
+    text('DEMONSTRATION',32,350,20,'#b34c21')
+  }
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t
+}
+export function TextPanel({kind,date,slot,selected,position,scale}:{
+  kind:string;date:string;slot:string;selected:number;position:[number,number,number];scale:[number,number,number]
+}) {
+  const tex=useMemo(()=>panelTexture(kind,date,slot,selected),[kind,date,slot,selected])
+  useEffect(()=>()=>tex.dispose(),[tex])
+  return <mesh position={position} scale={scale}><planeGeometry /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>
+}
+
+
