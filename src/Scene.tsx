@@ -2,7 +2,7 @@ import { Suspense, memo, useMemo, useRef, useState, useEffect, useLayoutEffect }
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEnvironment } from '@react-three/drei'
 import * as T from 'three'
-import { clamp, services, smooth } from './timeline.js'
+import { clamp, services } from './timeline.js'
 import { Product } from './Models'
 import { Pitch, Sky } from './Pitch'
 import { BookingScene } from './Booking'
@@ -81,6 +81,9 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
   const haze=useMemo(()=>new T.FogExp2(0x354365,.014),[])
   const blend=useMemo(createBlend,[])
   const heldRef=useRef(0)
+  // Keep composited fade opacity independent from raw scroll velocity so
+  // fast direction changes settle smoothly instead of snapping.
+  const blendOpacity=useRef(0)
   const [qualityTier,setQualityTier]=useState<QualityTier>(initialQuality.tier)
   const qualityMonitor=useMemo(()=>new AdaptiveQualityMonitor(),[])
   const profile=QUALITY_PROFILES[qualityTier]
@@ -206,7 +209,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     // jumps directly to the scroll-authoritative destination.
     m.current=distance>1.25?m.target:(distance<.0008?m.target:T.MathUtils.damp(m.current,m.target,11,Math.min(dt,.05)))
     scene.userData.progress=clamp(m.current,0,10)
-    if(distance>.0008)invalidate()
+    if(distance>.0008||blendOpacity.current>.001)invalidate()
   },-2)
   useFrame(()=>{
     if(firstFrame.current.has(chapter))return
@@ -218,12 +221,15 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
       if(diagnostics)diagnostics.scenes={...(diagnostics.scenes??{}),[chapter]:{firstVisibleMark:mark,at:performance.now()}}
     }
   },-1)
-  useFrame(()=>{
+  useFrame((_,dt)=>{
     const m=motion.current,p=scene.userData.progress??0
     if(!m.visible)return
     const index=Math.floor(p),fraction=p-index
     // Smooth symmetrical crossfade (0% → 100%) between consecutive 3D scenes
-    const k=smooth((fraction-.12)/.62)
+    // Zero velocity and acceleration at both ends keeps the fade seamless
+    // when a chapter boundary is crossed forward or in reverse.
+    const fadeT=clamp((fraction-.08)/.84)
+    const k=fadeT*fadeT*fadeT*(fadeT*(fadeT*6-15)+10)
     let first:T.Object3D|undefined,second:T.Object3D|undefined
     for(let i=0;i<scene.children.length;i++){
       const o=scene.children[i]
@@ -289,10 +295,14 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     const basePos=camera.position.toArray()
     if(overlap&&second){
       gl.setRenderTarget(blend.rt);draw(second);gl.setRenderTarget(null)
-      blend.mat.uniforms.opacity.value=k
+      blendOpacity.current=T.MathUtils.damp(blendOpacity.current,k,18,Math.min(dt,.05))
+      blend.mat.uniforms.opacity.value=blendOpacity.current
       // Gentle Apple-like depth settle as the incoming model glides in (1.035 → 1.0)
-      blend.mat.uniforms.zoom.value=1.035-0.035*k
+      blend.mat.uniforms.zoom.value=1.035-0.035*blendOpacity.current
       gl.autoClear=false;gl.render(blend.quad,blend.cam);gl.autoClear=true
+    }else{
+      blendOpacity.current=T.MathUtils.damp(blendOpacity.current,0,18,Math.min(dt,.05))
+      blend.mat.uniforms.opacity.value=blendOpacity.current
     }
     const f=frame.current,now=performance.now()
     if(f.last){

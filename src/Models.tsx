@@ -111,14 +111,19 @@ export function Licensed({name,position,height,width,scale,rotation=0,ground=tru
     return list
   },[obj,name])
   const world=useThree(s=>s.scene)
+  const root=useRef<THREE.Group>(null)
   useFrame(()=>{
+    const stage=root.current?.parent?.parent
+    // Neighboring stages stay mounted to keep loader caches warm, but should
+    // not spend a frame updating their emissive animation while hidden.
+    if(root.current?.parent?.visible===false||stage?.visible===false)return
     if(name==='floodlight-mast'){
       const p=world.userData.progress as number||0
       const level=p>8?1:smooth((p-.61)/.51)
       for(const m of lamps) m.emissiveIntensity=.2+level*9
     }
   })
-  return <group position={position} rotation={[0,rotation,0]}>
+  return <group ref={root} position={position} rotation={[0,rotation,0]}>
     <group scale={factors}>
       <group position={[-b.center.x,ground?-b.box.min.y:-b.center.y,-b.center.z]}>
         <primitive object={obj}/>
@@ -234,6 +239,8 @@ export function Product({booking=false,date,slot,selected}:{booking?:boolean;dat
     })
   },[booking,reduceMotion,fadeMaterials,invalidate])
   useFrame(()=>{
+    const stage=group.current?.parent?.parent
+    if(group.current?.parent?.visible===false||stage?.visible===false)return
     const p=world.userData.progress as number||0
     if(group.current&&!booking) group.current.rotation.set(-.055+Math.sin(p*2)*.035,-.24+p*.30,-.12+p*.20)
     if(hour) hour.rotation.z=-(10+10/60+p*.12)*Math.PI/6

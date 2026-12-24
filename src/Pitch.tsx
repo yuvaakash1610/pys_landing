@@ -106,19 +106,20 @@ function Turf(){
   </>
 }
 function Mast({x,z}:{x:number;z:number}){
-  const spot=useRef<T.SpotLight>(null),target=useRef<T.Object3D>(null),glow=useRef<T.Group>(null)
+  const spot=useRef<T.SpotLight>(null),target=useRef<T.Object3D>(null),glow=useRef<T.Group>(null),root=useRef<T.Group>(null)
   const {scene}=useThree()
   useFrame(()=>{
+    if(root.current?.parent?.visible===false||root.current?.parent?.parent?.visible===false)return
     const p=scene.userData.progress||0,k=p>8?1:smooth((p-.58)/.49)
     if(spot.current&&target.current){spot.current.target=target.current;spot.current.intensity=85+550*k}
     glow.current?.scale.setScalar(.1+.9*k)
   })
-  return <>
+  return <group ref={root}>
     <Licensed name="floodlight-mast" position={[x,0,z]} height={7.45} rotation={Math.atan2(-x,-z)}/>
     <object3D ref={target} position={[x*.13,0,z*.56]}/>
     <spotLight ref={spot} position={[x*.95,6.95,z*.96]} angle={.94} distance={36} penumbra={.82} color="#e1efff" />
     <group ref={glow} position={[x*.965,6.89,z*.966]}><Glow at={[0,0,0]} size={6.9} strength={.71}/><Glow at={[0,0,0]} size={2.2} strength={.84}/></group>
-  </>
+  </group>
 }
 export function Pitch(){
   const {scene}=useGLTF('/models/football-shell.glb')
