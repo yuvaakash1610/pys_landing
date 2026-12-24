@@ -180,7 +180,10 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     }
   },[chapter,profile.prewarmDelayMs,readyChapter])
   useEffect(()=>{
-    const ratio=Math.min(1,gl.getPixelRatio()*0.68)
+    // The crossfade target is sampled once more for the composited transition;
+    // keeping it below full resolution removes a large fragment-pass cost while
+    // preserving the soft cinematic blend.
+    const ratio=Math.min(1,gl.getPixelRatio()*0.58)
     blend.rt.setSize(Math.max(1,Math.round(size.width*ratio)),Math.max(1,Math.round(size.height*ratio)))
   },[blend,size.width,size.height,gl])
   useEffect(()=>{

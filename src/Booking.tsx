@@ -15,7 +15,8 @@ export function BookingScene({confirm,date,slot,selected}:{confirm:boolean;date:
   const g=useRef<THREE.Group>(null)
   const world=useThree(s=>s.scene)
   useFrame(()=>{
-    if(g.current) {
+    const stage=g.current?.parent?.parent
+    if(g.current&&stage?.visible!==false) {
       const p=world.userData.progress as number || 0
       g.current.rotation.y=-.15+Math.sin(p*2)*.12
       g.current.position.y=-.05+Math.sin(p*Math.PI)*.12

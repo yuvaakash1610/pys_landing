@@ -234,6 +234,7 @@ export function Product({booking=false,date,slot,selected}:{booking?:boolean;dat
     })
   },[booking,reduceMotion,fadeMaterials,invalidate])
   useFrame(()=>{
+    if(group.current?.parent?.parent?.visible===false)return
     const p=world.userData.progress as number||0
     if(group.current&&!booking) group.current.rotation.set(-.055+Math.sin(p*2)*.035,-.24+p*.30,-.12+p*.20)
     if(hour) hour.rotation.z=-(10+10/60+p*.12)*Math.PI/6

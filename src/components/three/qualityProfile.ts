@@ -19,7 +19,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
   high: {
     tier: 'high',
     dprMin: 1,
-    dprMax: 1.5,
+    dprMax: 1.35,
     shadows: true,
     prewarmAhead: 2,
     prewarmDelayMs: 650,
@@ -28,11 +28,11 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
   medium: {
     tier: 'medium',
     dprMin: 1,
-    dprMax: 1.25,
+    dprMax: 1.15,
     shadows: true,
     prewarmAhead: 2,
     prewarmDelayMs: 900,
-    antialias: true
+    antialias: false
   },
   low: {
     tier: 'low',
@@ -46,7 +46,7 @@ export const QUALITY_PROFILES: Record<QualityTier, QualityProfile> = {
   mobile: {
     tier: 'mobile',
     dprMin: 0.75,
-    dprMax: 1.15,
+    dprMax: 1.0,
     shadows: false,
     prewarmAhead: 1,
     prewarmDelayMs: 1200,

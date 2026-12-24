@@ -73,7 +73,7 @@ function InteriorLights({room}:{room:Room}){
   const key=useRef<T.DirectionalLight>(null)
   const lastProgress=useRef(-1)
   useFrame(()=>{
-    if(!key.current||room==='salon'||room==='carwash')return
+    if(!key.current||key.current.parent?.visible===false||room==='salon'||room==='carwash')return
     const progress=scene.userData.progress||0
     if(Math.abs(progress-lastProgress.current)<.015)return
     lastProgress.current=progress
@@ -124,7 +124,7 @@ function Wash(){
   const lastProgress=useRef(-1)
   useFrame(()=>{
     const progress=world.userData.progress||0
-    if(!drops.current||Math.abs(progress-lastProgress.current)<.01)return
+    if(!drops.current||drops.current.parent?.visible===false||Math.abs(progress-lastProgress.current)<.01)return
     lastProgress.current=progress
     drops.current.position.y=-.16*Math.sin(progress*19)
   })
