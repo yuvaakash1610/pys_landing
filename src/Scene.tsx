@@ -254,6 +254,12 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     // Outside overlap, render whichever single scene owns the viewport.
     const active=overlap?first:(k>=.96?second:first)??(wanted===index+1?second:first)
     if(!active){
+      // Keep the last composited frame while Suspense prepares a skipped
+      // destination, but continue the demand loop so the scene can take over
+      // immediately when its assets finish decoding. Without this invalidation
+      // a fast jump could leave the previous frame frozen until another input
+      // event arrived.
+      invalidate()
       reportLoading(true)
       // Keep the last valid frame on screen while Suspense prepares a skipped
       // destination. Clearing here produced a blank flash during fast jumps.
