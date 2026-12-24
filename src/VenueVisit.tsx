@@ -80,7 +80,7 @@ export function VenueVisit({name}:{name:string}) {
     {yard&&<>
       <CourtyardSign/><CourtyardSign side/>
       <Contact at={[1.7,.025,-2.5]} size={[4.65,6.8]}/>
-      <Licensed name="family-sedan" position={[1.7,.012,-2.5]} rotation={.71}/>
+      <Licensed name="family-sedan" position={[1.7,.012,-2.5]} rotation={.71} castShadow={false} receiveShadow={false}/>
     </>}
     {name==='stadium'&&<>
       {[-32,32].flatMap(x=>[-38,38].map(z=><pointLight key={x+'/'+z} position={[x,22,z]} color="#d8e8ff" intensity={1350} distance={98}/>))}

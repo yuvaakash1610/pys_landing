@@ -73,26 +73,26 @@ export function basisExtension(gl:THREE.WebGLRenderer) {
   if(!k){k=new KTX2Loader().setTranscoderPath('/basis/').detectSupport(gl);basisLoaders.set(gl,k)}
   return (loader:Parameters<NonNullable<Parameters<typeof useGLTF>[3]>>[0])=>{loader.setKTX2Loader(k!)}
 }
-function useLicensed(name:string) {
+function useLicensed(name:string,castShadow=true,receiveShadow=true) {
   const gl=useThree(s=>s.gl)
   const extend=useMemo(()=>basisExtension(gl),[gl])
   const {scene}=useGLTF('/models/licensed/'+(name==='family-sedan'?'family-sedan-optimized':name)+'.glb',true,true,extend)
   return useMemo(()=>{
     const obj=scene.clone(true)
     obj.updateMatrixWorld(true)
-    obj.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true}})
+    obj.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=castShadow;o.receiveShadow=receiveShadow}})
     return obj
-  },[scene])
+  },[scene,castShadow,receiveShadow])
 }
 function boundsOf(obj:THREE.Object3D) {
   const box=new THREE.Box3().setFromObject(obj)
   return {center:box.getCenter(new THREE.Vector3()),size:box.getSize(new THREE.Vector3()),box}
 }
-export function Licensed({name,position,height,width,scale,rotation=0,ground=true}:{
+export function Licensed({name,position,height,width,scale,rotation=0,ground=true,castShadow=true,receiveShadow=true}:{
   name:string;position:[number,number,number];height?:number;width?:number;
-  scale?:[number,number,number];rotation?:number;ground?:boolean
+  scale?:[number,number,number];rotation?:number;ground?:boolean;castShadow?:boolean;receiveShadow?:boolean
 }) {
-  const obj=useLicensed(name)
+  const obj=useLicensed(name,castShadow,receiveShadow)
   const b=useMemo(()=>boundsOf(obj),[obj])
   const s=height?height/b.size.y:width?width/b.size.x:1
   const factors=scale||[s,s,s]

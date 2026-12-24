@@ -83,9 +83,10 @@ function InteriorLights({room}:{room:Room}){
     <hemisphereLight args={[warm?'#fff0d8':'#dbeaff',warm?'#806147':'#425661',.48]}/>
     <directionalLight ref={key} position={[-6,7,wash?6:2]} color={warm?'#ffe1be':'#d0e5ff'} castShadow={room!=='salon'&&room!=='carwash'}
       shadow-camera-left={-10} shadow-camera-right={10} shadow-camera-top={10} shadow-camera-bottom={-10} shadow-autoUpdate={false} shadow-needsUpdate shadow-mapSize={[1024,1024]} shadow-bias={-.00042} shadow-normalBias={.015}/>
-    {[-1,1].flatMap(x=>[-1,1].map(z=><pointLight key={x+'/'+z} position={[x*w*.26,y,z*d*.205]}
-      distance={w*.97} intensity={room==='badminton'?190:room==='carwash'?54:room==='salon'?47:65}
-      color={warm?x<0?'#ffcca0':'#fff0da':wash?x<0?'#82cfff':'#e7f6ff':'#dbffef'}/>))}
+    {(room==='salon'?[[-1,0],[1,0]]:[-1,1].flatMap(x=>[-1,1].map(z=>[x,z]))).map(([x,z],i)=><pointLight key={i}
+      position={[x*w*.26,y,z*d*.205]} distance={w*.97}
+      intensity={room==='badminton'?190:room==='carwash'?54:room==='salon'?72:65}
+      color={warm?x<0?'#ffcca0':'#fff0da':wash?x<0?'#82cfff':'#e7f6ff':'#dbffef'}/>)}
   </>
 }
 function Court(){
@@ -194,7 +195,8 @@ export function Venue({name}:{name:string}){
     <InteriorLights room={room}/>
     <Finish room={room}/>
     {layouts[room].map(({name,position,height,rotation},i)=><group key={i}>
-      <Licensed name={name} position={position as XYZ} height={height??undefined} rotation={rotation}/>
+      <Licensed name={name} position={position as XYZ} height={height??undefined} rotation={rotation}
+        castShadow={room!=='salon'&&room!=='carwash'} receiveShadow={room!=='salon'&&room!=='carwash'}/>
       {position[1]<.03&&<Contact at={[position[0],.008,position[2]]} size={name==='family-sedan'?[3.43,6.5]:name==='treadmill'?[2.9,1.51]:[1.95,1.82]} opacity={.63}/>}
     </group>)}
     {room!=='badminton'&&<Reflection room={room}/>}
