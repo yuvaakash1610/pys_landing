@@ -108,6 +108,19 @@ function App() {
   return <div className={'app '+(chapter===0?'at-intro':'in-journey')} data-chapter={chapter}>
     <div className="backdrop" aria-hidden="true">
       {showFallback && <div className={'fallback '+(chapter===0?'fallback-hero':'')} style={{backgroundImage:'url("'+fallbackImage+'")'}} />}
+      {showFallback && chapter===0 && <div className="fallback-product-ui">
+        <div className="fallback-clock"><span/><b>10:10</b></div>
+        <div className="fallback-phone">
+          <div className="fallback-phone-speaker" />
+          <div className="fallback-phone-screen">
+            <div className="fallback-screen-brand">PickYourSlot.</div>
+            <div className="fallback-screen-title">Find your slot</div>
+            <img src="/assets/football.jpg" alt="" />
+            <div className="fallback-screen-row"><span>Football</span><strong>09:00 AM</strong></div>
+            <div className="fallback-screen-button">Choose a time</div>
+          </div>
+        </div>
+      </div>}
     </div>
     {!showFallback && <div className="canvas-layer" aria-hidden="true">
       <SceneBoundary onError={handleFallback}>
