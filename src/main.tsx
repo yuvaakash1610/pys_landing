@@ -47,10 +47,7 @@ function Arrow({down=false}:{down?:boolean}) {
 }
 function canWebGL() {
   try {
-    // Prefer WebGL2, but keep the cinematic scene available on browsers and
-    // integrated GPUs that expose the WebGL1 context only.
-    const canvas=document.createElement('canvas')
-    const gl=canvas.getContext('webgl2') || canvas.getContext('webgl')
+    const gl=document.createElement('canvas').getContext('webgl2')
     if(!gl) return false
     gl.getExtension('WEBGL_lose_context')?.loseContext()
     return true
