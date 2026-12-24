@@ -114,9 +114,14 @@ export function Licensed({name,position,height,width,scale,rotation=0,ground=tru
   const root=useRef<THREE.Group>(null)
   useFrame(()=>{
     const stage=root.current?.parent?.parent
+    const stageIndex=stage?.userData?.index as number|undefined
+    const activeA=world.userData.activeStageA as number|undefined
+    const activeB=world.userData.activeStageB as number|undefined
     // Neighboring stages stay mounted to keep loader caches warm, but should
-    // not spend a frame updating their emissive animation while hidden.
-    if(root.current?.parent?.visible===false||stage?.visible===false)return
+    // not spend a frame updating their animation while outside the logical
+    // active window. This deliberately does not read stage.visible because
+    // World toggles that flag while rendering crossfade targets.
+    if(stageIndex!==undefined&&activeA!==undefined&&stageIndex!==activeA&&stageIndex!==activeB)return
     if(name==='floodlight-mast'){
       const p=world.userData.progress as number||0
       const level=p>8?1:smooth((p-.61)/.51)
@@ -221,13 +226,13 @@ export function Product({booking=false,date,slot,selected}:{booking?:boolean;dat
     // non-zero timestamp here bypasses that gate and can reveal the phone
     // while its screen shader/texture is still being uploaded.
     entrance.current={start:0,done:immediate}
-    const setInitial=(node:THREE.Group|null,y:number)=>{
+    const setInitial=(node:THREE.Group|null,baseY:number,offset:number)=>{
       if(!node)return
-      node.position.y=immediate?0:y
+      node.position.y=baseY+(immediate?0:offset)
       node.scale.setScalar(immediate?1:.985)
     }
-    setInitial(phoneEntrance.current,-.14)
-    setInitial(clockEntrance.current,-.14)
+    setInitial(phoneEntrance.current,0,-.14)
+    setInitial(clockEntrance.current,.55,-.14)
     fadeMaterials.forEach(entry=>{
       entry.material.transparent=true
       entry.material.opacity=immediate?entry.opacity:0
@@ -240,7 +245,10 @@ export function Product({booking=false,date,slot,selected}:{booking?:boolean;dat
   },[booking,reduceMotion,fadeMaterials,invalidate])
   useFrame(()=>{
     const stage=group.current?.parent?.parent
-    if(group.current?.parent?.visible===false||stage?.visible===false)return
+    const stageIndex=stage?.userData?.index as number|undefined
+    const activeA=world.userData.activeStageA as number|undefined
+    const activeB=world.userData.activeStageB as number|undefined
+    if(stageIndex!==undefined&&activeA!==undefined&&stageIndex!==activeA&&stageIndex!==activeB)return
     const p=world.userData.progress as number||0
     if(group.current&&!booking) group.current.rotation.set(-.055+Math.sin(p*2)*.035,-.24+p*.30,-.12+p*.20)
     if(hour) hour.rotation.z=-(10+10/60+p*.12)*Math.PI/6
@@ -265,19 +273,19 @@ export function Product({booking=false,date,slot,selected}:{booking?:boolean;dat
     const ease=(value:number)=>{const t=THREE.MathUtils.clamp(value,0,1);return 1-Math.pow(1-t,3)}
     const clockT=earlyScroll?1:ease((elapsed-150)/1050)
     const phoneT=earlyScroll?1:ease((elapsed-300)/1050)
-    const apply=(node:THREE.Group|null,t:number,offset:number)=>{
+    const apply=(node:THREE.Group|null,baseY:number,t:number,offset:number)=>{
       if(!node)return
-      node.position.y=offset*(1-t)
+      node.position.y=baseY+offset*(1-t)
       node.scale.setScalar(.985+.015*t)
     }
-    apply(clockEntrance.current,clockT,-.14)
-    apply(phoneEntrance.current,phoneT,-.14)
+    apply(clockEntrance.current,.55,clockT,-.14)
+    apply(phoneEntrance.current,0,phoneT,-.14)
     const setOpacity=()=>fadeMaterials.forEach(entry=>{
       entry.material.transparent=true
       entry.material.opacity=entry.opacity*(entry.kind==='clock'?clockT:phoneT)
     })
     setOpacity()
-    if(clockT>=1&&phoneT>=1){
+    if(clockT>=1&&phoneT>=1||elapsed>2800){
       fadeMaterials.forEach(entry=>{entry.material.opacity=entry.opacity;entry.material.transparent=entry.transparent})
       entrance.current.done=true
     }else invalidate()

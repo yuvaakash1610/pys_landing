@@ -109,7 +109,11 @@ function Mast({x,z}:{x:number;z:number}){
   const spot=useRef<T.SpotLight>(null),target=useRef<T.Object3D>(null),glow=useRef<T.Group>(null),root=useRef<T.Group>(null)
   const {scene}=useThree()
   useFrame(()=>{
-    if(root.current?.parent?.visible===false||root.current?.parent?.parent?.visible===false)return
+    const stage=root.current?.parent?.name?.startsWith('stage-')?root.current.parent:root.current?.parent?.parent
+    const stageIndex=stage?.userData?.index as number|undefined
+    const activeA=scene.userData.activeStageA as number|undefined
+    const activeB=scene.userData.activeStageB as number|undefined
+    if(stageIndex!==undefined&&activeA!==undefined&&stageIndex!==activeA&&stageIndex!==activeB)return
     const p=scene.userData.progress||0,k=p>8?1:smooth((p-.58)/.49)
     if(spot.current&&target.current){spot.current.target=target.current;spot.current.intensity=85+550*k}
     glow.current?.scale.setScalar(.1+.9*k)

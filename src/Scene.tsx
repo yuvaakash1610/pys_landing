@@ -209,6 +209,13 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     // jumps directly to the scroll-authoritative destination.
     m.current=distance>1.25?m.target:(distance<.0008?m.target:T.MathUtils.damp(m.current,m.target,11,Math.min(dt,.05)))
     scene.userData.progress=clamp(m.current,0,10)
+    // Animation eligibility is independent from Three.js visibility. World
+    // temporarily toggles stage.visible while rendering crossfades, so model
+    // callbacks must use this logical active-stage window instead.
+    const stageIndex=Math.min(10,Math.floor(scene.userData.progress))
+    const stageFraction=scene.userData.progress-stageIndex
+    scene.userData.activeStageA=stageIndex
+    scene.userData.activeStageB=stageFraction>.02&&stageFraction<.98?Math.min(10,stageIndex+1):-1
     if(distance>.0008||blendOpacity.current>.001)invalidate()
   },-2)
   useFrame(()=>{
