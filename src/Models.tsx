@@ -46,8 +46,16 @@ function screenTexture(invalidate:()=>void) {
     round(188,1080,136,8,4,'#292723')
   }
   draw()
-  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4
-  const img=new Image(); img.onload=()=>{draw(img); t.needsUpdate=true;invalidate()}; img.src='/assets/football.jpg'
+  const t=new THREE.CanvasTexture(c)
+  t.colorSpace=THREE.SRGBColorSpace
+  t.anisotropy=4
+  t.minFilter=THREE.LinearFilter
+  t.magFilter=THREE.LinearFilter
+  t.generateMipmaps=false
+  const img=new Image()
+  img.onload=()=>{draw(img); t.needsUpdate=true;invalidate()}
+  img.onerror=()=>invalidate()
+  img.src='/assets/football.jpg'
   return t
 }
 
@@ -154,8 +162,18 @@ export function Product({booking=false,date,slot,selected}:{booking?:boolean;dat
     }
     geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2))
     obj.geometry=geometry
-    obj.material=new THREE.MeshBasicMaterial({map:booking?bookingScreen:screen,toneMapped:false,side:THREE.DoubleSide})
-    obj.position.z+=.0001
+    obj.material=new THREE.MeshBasicMaterial({
+      map:booking?bookingScreen:screen,
+      toneMapped:false,
+      side:THREE.DoubleSide,
+      // The GLB screen is a coplanar overlay inside the phone shell. Keeping
+      // depth testing off prevents the shell's inner bevel from washing over
+      // the UI on production GPUs, while renderOrder keeps the overlay stable.
+      depthTest:false,
+      depthWrite:false,
+    })
+    obj.renderOrder=20
+    obj.position.z+=.0008
     return {geometry,material:obj.material}
   },[phone,booking,bookingScreen,screen])
   const hour=useMemo(()=>clock.getObjectByName('hand_hour'),[clock])
@@ -194,7 +212,10 @@ export function Product({booking=false,date,slot,selected}:{booking?:boolean;dat
   useLayoutEffect(()=>{
     if(booking)return
     const immediate=reduceMotion
-    entrance.current={start:performance.now(),done:immediate}
+    // Start only after World has completed its offscreen GPU warm-up. A
+    // non-zero timestamp here bypasses that gate and can reveal the phone
+    // while its screen shader/texture is still being uploaded.
+    entrance.current={start:0,done:immediate}
     const setInitial=(node:THREE.Group|null,y:number)=>{
       if(!node)return
       node.position.y=immediate?0:y
