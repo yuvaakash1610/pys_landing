@@ -83,6 +83,7 @@ button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid
   transition: opacity .45s cubic-bezier(.22, 1, .36, 1);
 }
 .fallback-hero { background-size: min(62vw, 1000px) auto; background-position: 93% center; background-repeat:no-repeat; }
+.scene-error { position:fixed; z-index:4; left:50%; bottom:24px; transform:translateX(-50%); padding:10px 16px; border:1px solid rgba(232,102,50,.45); border-radius:999px; background:rgba(247,243,238,.92); color:#5f5047; font-size:12px; font-weight:700; }
 .site-header {
   position: fixed; z-index: 5; top:0; left:0; right:0; height:88px;
   display:flex; align-items:center; justify-content:space-between; gap:24px;

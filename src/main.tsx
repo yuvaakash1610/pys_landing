@@ -45,14 +45,6 @@ function Arrow({down=false}:{down?:boolean}) {
     {down?<path d="M12 4v15m-6-6 6 6 6-6"/>:<path d="M6 18 18 6M8 6h10v10"/>}
   </svg>
 }
-function canWebGL() {
-  try {
-    const gl=document.createElement('canvas').getContext('webgl2')
-    if(!gl) return false
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-    return true
-  } catch { return false }
-}
 class SceneBoundary extends Component<{children:React.ReactNode;onError:()=>void},{failed:boolean}> {
   state={failed:false}
   static getDerivedStateFromError(){return {failed:true}}
@@ -63,15 +55,15 @@ function go(id:string) { document.getElementById(id)?.scrollIntoView({behavior:m
 function App() {
   const [selected,setSelected]=useState(0)
   const [chapter,setChapter]=useState(0)
-  const [webgl,setWebgl]=useState(canWebGL)
   const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [sceneError,setSceneError]=useState(false)
   const dates=useMemo(()=>sampleDates(),[])
   const [date,setDate]=useState(dates[0].key)
   const [slot,setSlot]=useState(slots[1])
   const motion=useRef<Motion>({
     target:0,current:0,visible:!document.hidden,reduced,mobile:innerWidth<760
   })
-  const handleFallback=useCallback(()=>setWebgl(false),[])
+  const handleFallback=useCallback(()=>setSceneError(true),[])
   const offsets=useRef<number[]>([])
   const dateLabel=dates.find(d=>d.key===date)?.label || date
   useEffect(()=>{
@@ -97,23 +89,14 @@ function App() {
     return ()=>{trigger.kill();window.removeEventListener('resize',measure);media.removeEventListener('change',change)}
   },[])
   const pick=(i:number,destination?:string)=>{setSelected(i);if(destination)go(destination)}
-  const fallbackName=chapter===0||chapter===8||chapter===9?'product':chapter===7?'city':chapter===10?services[selected].id:services[chapter-1]?.id
-  const fallbackImage=fallbackName==='product'?'/assets/product-render.png':fallbackName==='city'?'/assets/city-render.jpg':'/assets/'+fallbackName+'.jpg'
-  // Reduced-motion should disable animation, not replace the live scene with
-  // the legacy static render. The static product fallback is intentionally a
-  // last resort for browsers that cannot create a WebGL context; using it for
-  // reduced-motion users made the phone screen look washed out and hid the
-  // readable screen texture entirely.
-  const showFallback=!webgl
   return <div className={'app '+(chapter===0?'at-intro':'in-journey')} data-chapter={chapter}>
-    <div className="backdrop" aria-hidden="true">
-      {showFallback && <div className={'fallback '+(chapter===0?'fallback-hero':'')} style={{backgroundImage:'url("'+fallbackImage+'")'}} />}
-    </div>
-    {!showFallback && <div className="canvas-layer" aria-hidden="true">
+    <div className="backdrop" aria-hidden="true" />
+    <div className="canvas-layer" aria-hidden="true">
       <SceneBoundary onError={handleFallback}>
         <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} />
       </SceneBoundary>
-    </div>}
+    </div>
+    {sceneError&&<div className="scene-error" role="status">3D scene unavailable — please enable hardware acceleration.</div>}
     <div className="scrim" aria-hidden="true"/>
     <SiteNav kind="landing" solid={chapter>0}/>
     <main>
