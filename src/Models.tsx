@@ -60,6 +60,14 @@ function screenTexture(invalidate:()=>void) {
 }
 
 const basisLoaders=new WeakMap<THREE.WebGLRenderer,KTX2Loader>()
+function stageAncestor(node:THREE.Object3D|null) {
+  let current=node
+  while(current){
+    if(current.name.startsWith('stage-'))return current
+    current=current.parent
+  }
+  return undefined
+}
 export function basisExtension(gl:THREE.WebGLRenderer) {
   let k=basisLoaders.get(gl)
   if(!k){k=new KTX2Loader().setTranscoderPath('/basis/').detectSupport(gl);basisLoaders.set(gl,k)}
@@ -113,7 +121,7 @@ export function Licensed({name,position,height,width,scale,rotation=0,ground=tru
   const world=useThree(s=>s.scene)
   const root=useRef<THREE.Group>(null)
   useFrame(()=>{
-    const stage=root.current?.parent?.parent
+    const stage=stageAncestor(root.current)
     const stageIndex=stage?.userData?.index as number|undefined
     const activeA=world.userData.activeStageA as number|undefined
     const activeB=world.userData.activeStageB as number|undefined
@@ -244,7 +252,7 @@ export function Product({booking=false,date,slot,selected}:{booking?:boolean;dat
     })
   },[booking,reduceMotion,fadeMaterials,invalidate])
   useFrame(()=>{
-    const stage=group.current?.parent?.parent
+    const stage=stageAncestor(group.current)
     const stageIndex=stage?.userData?.index as number|undefined
     const activeA=world.userData.activeStageA as number|undefined
     const activeB=world.userData.activeStageB as number|undefined
@@ -260,7 +268,7 @@ export function Product({booking=false,date,slot,selected}:{booking?:boolean;dat
     // materials, otherwise production cold loads can fade in an incomplete
     // phone/clock frame.
     if(!entrance.current.start){
-      const stageData=(group.current?.parent?.parent?.userData as {gpuReady?:boolean}|undefined)
+      const stageData=stageAncestor(group.current)?.userData as {gpuReady?:boolean}|undefined
       if(!stageData?.gpuReady)return
       entrance.current.start=performance.now()
       invalidate()
