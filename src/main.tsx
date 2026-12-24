@@ -99,7 +99,12 @@ function App() {
   const pick=(i:number,destination?:string)=>{setSelected(i);if(destination)go(destination)}
   const fallbackName=chapter===0||chapter===8||chapter===9?'product':chapter===7?'city':chapter===10?services[selected].id:services[chapter-1]?.id
   const fallbackImage=fallbackName==='product'?'/assets/product-render.png':fallbackName==='city'?'/assets/city-render.jpg':'/assets/'+fallbackName+'.jpg'
-  const showFallback=!webgl||reduced
+  // Reduced-motion should disable animation, not replace the live scene with
+  // the legacy static render. The static product fallback is intentionally a
+  // last resort for browsers that cannot create a WebGL context; using it for
+  // reduced-motion users made the phone screen look washed out and hid the
+  // readable screen texture entirely.
+  const showFallback=!webgl
   return <div className={'app '+(chapter===0?'at-intro':'in-journey')} data-chapter={chapter}>
     <div className="backdrop" aria-hidden="true">
       {showFallback && <div className={'fallback '+(chapter===0?'fallback-hero':'')} style={{backgroundImage:'url("'+fallbackImage+'")'}} />}
