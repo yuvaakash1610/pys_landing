@@ -31,7 +31,7 @@ function SetPiece({index,name,selected,date,slot,onReady}:{index:number;name:str
   const file=dark?'qwantani_dusk_1_puresky':outdoor?'evening_field':product?'studio_small_08':'stadium_exterior'
   const env=useEnvironment({files:'/assets/'+file+'.hdr'})
   useLayoutEffect(()=>{markScene(sceneKey(index,name),'CPU_READY');onReady?.(index)},[index,name,onReady])
-  return <group name={'stage-'+index} visible={false} userData={{env,name,index,exposure:outdoor?.88:product?1.08:.96,ambient:dark?.13:outdoor?.72:product?.75:.35}}>
+  return <group name={'stage-'+index} visible={false} userData={{env,name,index,gpuReady:false,exposure:outdoor?.88:product?1.08:.96,ambient:dark?.13:outdoor?.72:product?.75:.35}}>
     {outdoor&&<Sky map={env} evening={dark}/>}
     {product&&<>
       <ambientLight intensity={.5}/>
@@ -51,6 +51,7 @@ function SetPiece({index,name,selected,date,slot,onReady}:{index:number;name:str
 const CachedSetPiece=memo(SetPiece)
 function createBlend(){
   const rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
+  const warmup=new T.WebGLRenderTarget(4,4,{depthBuffer:true,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
   const quad=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1)
   const mat=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
     uniforms:{frame:{value:rt.texture},opacity:{value:0},zoom:{value:1}},
@@ -63,7 +64,7 @@ function createBlend(){
       #include <colorspace_fragment>
     }`})
   const geo=new T.PlaneGeometry(2,2);quad.add(new T.Mesh(geo,mat))
-  return {rt,quad,cam,mat,dispose:()=>{rt.dispose();geo.dispose();mat.dispose()}}
+  return {rt,warmup,quad,cam,mat,dispose:()=>{rt.dispose();warmup.dispose();geo.dispose();mat.dispose()}}
 }
 function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initialQuality}:Props&{initialQuality:QualityProfile}){
   const {camera,scene,gl,invalidate,size,setDpr}=useThree()
@@ -256,8 +257,22 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
       applyCameraPose(camera as T.PerspectiveCamera,name,camProgress,size.width)
       o.visible=true
       gl.render(scene,camera)
-      if(sceneStatus(key)!=='READY')markScene(key,'READY')
+      if(gl.getRenderTarget()===null&&sceneStatus(key)!=='READY')markScene(key,'READY')
       o.visible=false
+    }
+    // Upload textures and compile the scene's materials into a tiny offscreen
+    // target before allowing it onto the page. This prevents a first visible
+    // frame with missing maps, pale materials, or half-compiled shaders on
+    // production/CDN cold starts.
+    const warmupStages=[active,...(overlap&&second?[second]:[])].filter((o,i,a)=>o&&!o.userData.gpuReady&&a.indexOf(o)===i)
+    if(warmupStages.length){
+      gl.setRenderTarget(blend.warmup)
+      for(const stage of warmupStages)draw(stage)
+      gl.setRenderTarget(null)
+      warmupStages.forEach(stage=>{stage.userData.gpuReady=true})
+      invalidate()
+      reportLoading(true)
+      return
     }
     gl.info.reset();gl.setRenderTarget(null);gl.autoClear=true
     draw(active)

@@ -219,6 +219,17 @@ export function Product({booking=false,date,slot,selected}:{booking?:boolean;dat
     if(minute) minute.rotation.z=-(10+p*1.2)*Math.PI/30
     if(second) second.rotation.z=-p*.25
     if(booking||entrance.current.done)return
+    // World performs an offscreen GPU warm-up render first. Do not begin the
+    // entrance until that stage has uploaded its textures and compiled its
+    // materials, otherwise production cold loads can fade in an incomplete
+    // phone/clock frame.
+    if(!entrance.current.start){
+      const stageData=(group.current?.parent?.parent?.userData as {gpuReady?:boolean}|undefined)
+      if(!stageData?.gpuReady)return
+      entrance.current.start=performance.now()
+      invalidate()
+      return
+    }
     const elapsed=performance.now()-entrance.current.start
     // A scroll gesture should never leave the hero half-entered. Complete the
     // short entrance as soon as the scroll-controlled camera starts moving.
