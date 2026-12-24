@@ -71,7 +71,7 @@ export function VenueVisit({name}:{name:string}) {
     <primitive object={model}/>
     <hemisphereLight intensity={yard?.43:name==='stadium'?1.1:.88} color="#e3ebff" groundColor="#807167"/>
     <directionalLight position={yard?[-18,22,-13]:[6,11,7]} intensity={yard?2.05:name==='training'?.8:1.28}
-      castShadow={yard} color={yard?'#ffe0b1':'#fff0db'} shadow-autoUpdate={false} shadow-needsUpdate shadow-mapSize={[2048,2048]} shadow-camera-left={-30}
+      castShadow={yard} color={yard?'#ffe0b1':'#fff0db'} shadow-autoUpdate={false} shadow-needsUpdate shadow-mapSize={[1024,1024]} shadow-camera-left={-30}
       shadow-camera-right={30} shadow-camera-top={28} shadow-camera-bottom={-28} shadow-camera-far={90} shadow-normalBias={.018}/>
     {name==='training'&&[-4,3].flatMap(x=>[-4,3].map(z=><pointLight key={x+'/'+z} position={[x,5.48,z]} intensity={114} distance={17} color="#ffe6c6"/>))}
     {yard&&<>

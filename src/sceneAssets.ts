@@ -1,6 +1,6 @@
 import {services} from './timeline.js'
 import layouts from './layouts.json'
-import {useGLTF,useTexture} from '@react-three/drei'
+import {useEnvironment,useGLTF,useTexture} from '@react-three/drei'
 import type {WebGLRenderer} from 'three'
 import {basisExtension} from './Models'
 
@@ -37,9 +37,14 @@ export function sceneAssets(index:number,selected:number) {
 const primed=new Set<string>()
 export function primeSceneAssets(index:number,selected:number,gl:WebGLRenderer) {
   for(const url of sceneAssets(index,selected)){
-    if(primed.has(url)||url.endsWith('.hdr'))continue
+    if(primed.has(url))continue
     primed.add(url)
-    if(url.endsWith('.glb')){
+    if(url.endsWith('.hdr')){
+      // This primes the HDR fetch/decode through drei's loader cache. PMREM is
+      // intentionally not claimed here: useEnvironment.preload does not have a
+      // renderer and therefore cannot perform renderer-specific GPU work.
+      useEnvironment.preload({files:url})
+    }else if(url.endsWith('.glb')){
       if(url.startsWith('/models/licensed/'))useGLTF.preload(url,true,true,basisExtension(gl))
       else useGLTF.preload(url)
     }else useTexture.preload(url)

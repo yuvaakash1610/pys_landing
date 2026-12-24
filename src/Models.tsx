@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
@@ -162,24 +162,99 @@ export function Product({booking=false,date,slot,selected}:{booking?:boolean;dat
   const minute=useMemo(()=>clock.getObjectByName('hand_minute'),[clock])
   const second=useMemo(()=>clock.getObjectByName('hand_second'),[clock])
   const group=useRef<THREE.Group>(null)
+  const phoneEntrance=useRef<THREE.Group>(null)
+  const clockEntrance=useRef<THREE.Group>(null)
+  const entrance=useRef({start:0,done:booking})
+  const reduceMotion=useMemo(()=>typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches,[])
+  const fadeMaterials=useMemo(()=>{
+    if(booking)return [] as Array<{material:THREE.Material&{opacity:number;transparent:boolean};opacity:number;transparent:boolean;kind:'phone'|'clock'}>
+    const entries:Array<{material:THREE.Material&{opacity:number;transparent:boolean};opacity:number;transparent:boolean;kind:'phone'|'clock'}>=[]
+    const cloneOn=(root:THREE.Object3D,kind:'phone'|'clock')=>root.traverse(node=>{
+      if(!(node instanceof THREE.Mesh))return
+      const source=node.material
+      if(Array.isArray(source)){
+        node.material=source.map(material=>{
+          const clone=material.clone() as THREE.Material&{opacity:number;transparent:boolean}
+          entries.push({material:clone,opacity:clone.opacity,transparent:clone.transparent,kind})
+          return clone
+        })
+      }else{
+        const clone=source.clone() as THREE.Material&{opacity:number;transparent:boolean}
+        entries.push({material:clone,opacity:clone.opacity,transparent:clone.transparent,kind})
+        node.material=clone
+      }
+    })
+    cloneOn(phone,'phone');cloneOn(clock,'clock')
+    return entries
+  },[booking,phone,clock,display])
   useEffect(()=>()=>screen.dispose(),[screen])
   useEffect(()=>()=>bookingScreen.dispose(),[bookingScreen])
   useEffect(()=>()=>{display?.geometry.dispose();display?.material.dispose()},[display])
+  useEffect(()=>()=>fadeMaterials.forEach(entry=>entry.material.dispose()),[fadeMaterials])
+  useLayoutEffect(()=>{
+    if(booking)return
+    const immediate=reduceMotion
+    entrance.current={start:performance.now(),done:immediate}
+    const setInitial=(node:THREE.Group|null,y:number)=>{
+      if(!node)return
+      node.position.y=immediate?0:y
+      node.scale.setScalar(immediate?1:.985)
+    }
+    setInitial(phoneEntrance.current,-.14)
+    setInitial(clockEntrance.current,-.14)
+    fadeMaterials.forEach(entry=>{
+      entry.material.transparent=true
+      entry.material.opacity=immediate?entry.opacity:0
+    })
+    invalidate()
+    return ()=>fadeMaterials.forEach(entry=>{
+      entry.material.opacity=entry.opacity
+      entry.material.transparent=entry.transparent
+    })
+  },[booking,reduceMotion,fadeMaterials,invalidate])
   useFrame(()=>{
     const p=world.userData.progress as number||0
     if(group.current&&!booking) group.current.rotation.set(-.055+Math.sin(p*2)*.035,-.24+p*.30,-.12+p*.20)
     if(hour) hour.rotation.z=-(10+10/60+p*.12)*Math.PI/6
     if(minute) minute.rotation.z=-(10+p*1.2)*Math.PI/30
     if(second) second.rotation.z=-p*.25
+    if(booking||entrance.current.done)return
+    const elapsed=performance.now()-entrance.current.start
+    // A scroll gesture should never leave the hero half-entered. Complete the
+    // short entrance as soon as the scroll-controlled camera starts moving.
+    const earlyScroll=p>.035
+    const ease=(value:number)=>{const t=THREE.MathUtils.clamp(value,0,1);return 1-Math.pow(1-t,3)}
+    const clockT=earlyScroll?1:ease((elapsed-150)/1050)
+    const phoneT=earlyScroll?1:ease((elapsed-300)/1050)
+    const apply=(node:THREE.Group|null,t:number,offset:number)=>{
+      if(!node)return
+      node.position.y=offset*(1-t)
+      node.scale.setScalar(.985+.015*t)
+    }
+    apply(clockEntrance.current,clockT,-.14)
+    apply(phoneEntrance.current,phoneT,-.14)
+    const setOpacity=()=>fadeMaterials.forEach(entry=>{
+      entry.material.transparent=true
+      entry.material.opacity=entry.opacity*(entry.kind==='clock'?clockT:phoneT)
+    })
+    setOpacity()
+    if(clockT>=1&&phoneT>=1){
+      fadeMaterials.forEach(entry=>{entry.material.opacity=entry.opacity;entry.material.transparent=entry.transparent})
+      entrance.current.done=true
+    }else invalidate()
   })
   return <group ref={group}>
+    <group ref={phoneEntrance}>
     <group scale={4.08/pb.size.y}>
       <group position={[-pb.center.x,-pb.center.y,-pb.center.z]}>
         <primitive object={phone}/>
       </group>
     </group>
-    <group position={booking?[1.96,.88,-.65]:[-1.55,.55,-.4]} scale={(booking?2.06:2.56)/cb.size.y}>
+    </group>
+    <group ref={clockEntrance} position={booking?[1.96,.88,-.65]:[-1.55,.55,-.4]}>
+    <group scale={(booking?2.06:2.56)/cb.size.y}>
       <group position={[-cb.center.x,-cb.center.y,-cb.center.z]}><primitive object={clock}/></group>
+    </group>
     </group>
   </group>
 }

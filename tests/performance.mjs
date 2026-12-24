@@ -10,18 +10,30 @@ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
 await page.goto(process.env.PYS_URL||'http://127.0.0.1:5173/',{waitUntil:'networkidle'})
 const route=['intro','football','badminton','cricket','fitness','salon','carwash','venues','booking','confirmation','experience']
 const samples=[]
-for(const id of [...route,...route.slice().reverse()]){
-  await page.evaluate(id=>document.getElementById(id).scrollIntoView({behavior:'instant'}),id)
+async function waitForSettledChapter(index){
   await page.waitForFunction(index=>{
     const s=window.__PYS_STATE__
-    return s?.stage===index&&s.webgl&&s.triangles>0&&Math.abs(s.current-index)<.002
-  },route.indexOf(id),{timeout:120000})
+    if(s?.stage!==index||!s?.webgl||s.triangles<=0||Math.abs(s.current-index)>=.002)return false
+    const w=window
+    const c=s.camera||[]
+    const stable=!w.__pysLastCamera||c.every((n,i)=>Math.abs(n-(w.__pysLastCamera[i]??n))<.0005)
+    w.__pysLastCamera=c
+    w.__pysStableFrames=stable?(w.__pysStableFrames||0)+1:0
+    return w.__pysStableFrames>=3
+  },index,{timeout:120000})
+}
+for(const id of [...route,...route.slice().reverse()]){
+  await page.evaluate(id=>document.getElementById(id).scrollIntoView({behavior:'instant'}),id)
+  await page.evaluate(()=>{window.__pysLastCamera=null;window.__pysStableFrames=0})
+  await waitForSettledChapter(route.indexOf(id))
   samples.push({id,at:Date.now(),state:await page.evaluate(()=>window.__PYS_STATE__)})
   if(samples.length<=route.length)await page.screenshot({path:'test-evidence/'+id+'.png',timeout:90000})
 }
 for(const id of route){
   const visits=samples.filter(s=>s.id===id)
-  assert.ok(visits[0].state.camera.every((n,i)=>Math.abs(n-visits[1].state.camera[i])<.02),id)
+  const same=visits[0].state.camera.every((n,i)=>Math.abs(n-visits[1].state.camera[i])<.02)
+  if(!same)console.error(JSON.stringify({id,forward:visits[0],reverse:visits[1],scrollY:await page.evaluate(()=>scrollY),progress:await page.evaluate(()=>window.__PYS_STATE__?.current),scene:await page.evaluate(()=>window.__PYS_STATE__?.view)},null,2))
+  assert.ok(same,id)
 }
 const renderer=await page.evaluate(()=>{
   const gl=document.querySelector('.canvas-layer canvas').getContext('webgl2')

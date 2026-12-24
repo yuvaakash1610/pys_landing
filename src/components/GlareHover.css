@@ -1,0 +1,2 @@
+.glare-hover{position:absolute;inset:0;z-index:3;overflow:hidden;border-radius:inherit;pointer-events:none;isolation:isolate}
+.glare-hover__band{position:absolute;top:-35%;left:-30%;width:18%;height:170%;opacity:var(--glare-opacity);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--glare-color) 65%,transparent),transparent);filter:blur(7px);transform:translateX(-150%) rotate(-24deg);mix-blend-mode:screen;pointer-events:none}

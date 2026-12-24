@@ -1,11 +1,9 @@
 import {useFrame, useThree} from '@react-three/fiber'
-import {useTexture} from '@react-three/drei'
-import {useCallback, useEffect, useMemo, useRef} from 'react'
+import {useGLTF, useTexture} from '@react-three/drei'
+import {useEffect, useMemo, useRef} from 'react'
 import * as T from 'three'
 import {Licensed} from './Models'
 import {smooth} from './timeline.js'
-import {ExplodedModel} from './components/three/ExplodedModel'
-import {explodedConfigs} from './components/immersive/sectionConfig'
 
 export type XYZ=[number,number,number]
 export function useMap(path:string,x=1,y=1,srgb=false){
@@ -123,18 +121,26 @@ function Mast({x,z}:{x:number;z:number}){
   </>
 }
 export function Pitch(){
+  const {scene}=useGLTF('/models/football-shell.glb')
   const net=useMap('fence007-opacity.jpg',4,2.5)
-  const customize=useCallback((o:T.Mesh,m:T.MeshStandardMaterial)=>{
-    o.visible=/Pitch.markings|Galvanized.posts|Tension.mesh|Site.foundation/i.test(o.name)
-    if(!o.visible)return
-    o.castShadow=!/markings|Tension/i.test(o.name);o.receiveShadow=true
-    if(/markings/i.test(o.name)){m.color.set('#e7ebd7');m.roughness=.94;m.metalness=0}
-    else if(/Tension/i.test(o.name)){m.color.set('#25313a');m.metalness=.3;m.transparent=true;m.opacity=.58}
-    else {m.color.set('#303740');m.roughness=.71}
-  },[])
+  const court=useMemo(()=>{
+    const c=scene.clone(true)
+    c.traverse(o=>{
+      if(!(o instanceof T.Mesh)) return
+      o.visible=/Pitch.markings|Galvanized.posts|Tension.mesh|Site.foundation/i.test(o.name)
+      if(!o.visible)return
+      o.castShadow=!/markings|Tension/i.test(o.name);o.receiveShadow=true
+      const m=(o.material as T.MeshStandardMaterial).clone();o.material=m
+      if(/markings/i.test(o.name)){m.color.set('#e7ebd7');m.roughness=.94;m.metalness=0}
+      else if(/Tension/i.test(o.name)){m.color.set('#25313a');m.metalness=.3;m.transparent=true;m.opacity=.58}
+      else {m.color.set('#303740');m.roughness=.71}
+    })
+    return c
+  },[scene])
+  useEffect(()=>()=>{court.traverse(o=>{if(o instanceof T.Mesh)(o.material as T.Material).dispose()})},[court])
   return <>
     <Surroundings/>
-    <ExplodedModel url="/models/football-shell.glb" config={explodedConfigs.football} customizeMaterial={customize}/>
+    <primitive object={court}/>
     <Turf/>
     {[-1,1].map(s=><mesh key={s} position={[0,1,s*15.76]}><planeGeometry args={[2.94,1.85]}/><meshBasicMaterial color="#d6e3e1" side={T.DoubleSide} alphaMap={net} transparent opacity={.45} depthWrite={false}/></mesh>)}
     {[-1,1].map(s=><Licensed key={s} name="football-goal" position={[0,.061,s*15.2]} scale={[.41,.79,.64]} rotation={s===1?Math.PI:0}/>)}

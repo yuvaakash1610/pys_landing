@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Scene, type Motion } from './Scene'
-import { PinnedSection } from './components/immersive/PinnedSection'
 import { chapters, services, slots, chapterAt, sampleDates } from './timeline.js'
 import '@fontsource/manrope/400.css'
 import '@fontsource/manrope/600.css'
@@ -11,16 +10,13 @@ import '@fontsource/manrope/700.css'
 import '@fontsource/manrope/800.css'
 import '@fontsource/space-grotesk/500.css'
 import './style.css'
+import {Features} from './Features'
+import {About} from './About'
+import {SiteFooter} from './SiteFooter'
+import {SiteNav} from './SiteNav'
 
 gsap.registerPlugin(ScrollTrigger)
 
-function Mark() {
-  return <svg viewBox="0 0 40 40" aria-hidden="true" className="brand-mark">
-    <rect width="40" height="40" rx="12" fill="currentColor"/>
-    <path d="M11 12h13.5a5.5 5.5 0 0 1 0 11H17l-2 5h-6l4.8-11h10.3a1.8 1.8 0 0 0 0-3.6H10.3z" fill="#181512"/>
-    <path d="M19 26h11l-1.8 4H17z" fill="#181512"/>
-  </svg>
-}
 const iconPaths:Record<string,React.ReactNode> = {
   football:<><circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.5 4h-5L8 11zM12 3v5m-9 3 5 0m13 0-5 0M6 19l4-4m8 4-4-4"/></>,
   badminton:<><path d="m7 4 11 11-5 5L3 8zM7 4l-1 8m4-5-1 9m5-5-1 8"/><path d="m16 16 3 3c2 2 5-1 3-3l-3-3"/></>,
@@ -31,6 +27,18 @@ const iconPaths:Record<string,React.ReactNode> = {
 }
 function Icon({name}:{name:string}) {
   return <svg className="service-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{iconPaths[name]}</svg>
+}
+const pickerColors=['#e86632','#b84e27','#9a5a3b','#d98b48','#c7683c','#8f593f']
+function ServicePicker({id,value,onChange}:{id:string;value:number;onChange:(value:number)=>void}){
+  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[active,setActive]=useState(0)
+  const root=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null)
+  const selected=services[value]
+  const filtered=services.map((s,i)=>({s,i})).filter(({s})=>s.name.toLowerCase().includes(query.trim().toLowerCase()))
+  useEffect(()=>{const close=(e:PointerEvent)=>{if(root.current&&!root.current.contains(e.target as Node))setOpen(false)};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[])
+  useEffect(()=>{if(open){setQuery('');setActive(Math.max(0,filtered.findIndex(x=>x.i===value)));requestAnimationFrame(()=>input.current?.focus())}},[open])
+  const choose=(index:number)=>{onChange(index);setOpen(false);setQuery('')}
+  const key=(e:React.KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();setOpen(false);return}if(!open&&(e.key==='ArrowDown'||e.key==='Enter'||e.key===' ')){e.preventDefault();setOpen(true);return}if(!open)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setActive(i=>filtered.length?(i+(e.key==='ArrowDown'?1:-1)+filtered.length)%filtered.length:0)}if(e.key==='Enter'&&filtered[active]){e.preventDefault();choose(filtered[active].i)}}
+  return <div className={'u430 '+(open?'is-open':'')} ref={root}><button id={id} type="button" className="u430-tr" aria-haspopup="listbox" aria-expanded={open} onClick={()=>setOpen(v=>!v)} onKeyDown={key}><span className="u430-who"><span className="u430-av" style={{'--c':pickerColors[value%pickerColors.length]} as React.CSSProperties}>{selected.name.slice(0,1)}</span><span className="u430-tx"><b>{selected.name}</b><small>Choose a service</small></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>{open&&<div className="u430-pop"><label className="u430-s"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input ref={input} className="u430-q" value={query} onChange={e=>{setQuery(e.target.value);setActive(0)}} onKeyDown={key} placeholder="Search services" aria-label="Search services" autoComplete="off"/></label><div className="u430-lb" role="listbox" aria-label="Services">{filtered.length?filtered.map(({s,i},row)=><button type="button" key={s.id} className={'u430-o '+(row===active?'is-act':'')} role="option" aria-selected={i===value} onMouseEnter={()=>setActive(row)} onClick={()=>choose(i)}><span className="u430-av" style={{'--c':pickerColors[i%pickerColors.length]} as React.CSSProperties}>{s.name.slice(0,1)}</span><b>{s.name}</b>{i===value&&<svg className="u430-ck" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>}</button>):<div className="u430-no">No services found</div>}</div></div>}</div>
 }
 function Arrow({down=false}:{down?:boolean}) {
   return <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -56,61 +64,31 @@ function App() {
   const [selected,setSelected]=useState(0)
   const [chapter,setChapter]=useState(0)
   const [webgl,setWebgl]=useState(canWebGL)
-  const [stageLoading,setStageLoading]=useState(true)
   const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
   const dates=useMemo(()=>sampleDates(),[])
   const [date,setDate]=useState(dates[0].key)
   const [slot,setSlot]=useState(slots[1])
   const motion=useRef<Motion>({
-    target:0,current:0,visible:!document.hidden,reduced,mobile:innerWidth<760,
-    sectionProgress:Object.fromEntries(services.map(s=>[s.id,reduced?1:0])),
-    pinnedSection:null
+    target:0,current:0,visible:!document.hidden,reduced,mobile:innerWidth<760
   })
+  const handleFallback=useCallback(()=>setWebgl(false),[])
   const offsets=useRef<number[]>([])
   const dateLabel=dates.find(d=>d.key===date)?.label || date
-  const handleSectionProgress=useCallback((id:string,index:number,p:number)=>{
-    const m=motion.current
-    m.sectionProgress[id]=p
-    if(p>0 && p<1) m.invalidate?.()
-    else if(m.target===index) m.invalidate?.()
-  },[])
   useEffect(()=>{
     const media=matchMedia('(prefers-reduced-motion: reduce)')
     const measure=()=>{
       motion.current.mobile=innerWidth<760
       offsets.current=chapters.map(id=>document.getElementById(id)?.offsetTop || 0)
     }
-    // Authoritative fast-scroll-safe progress computation from actual DOM coordinates.
-    // Every section computes its own [0..1] progress independently — works on slow scroll,
-    // fast flicks, direct anchor jumps, page refreshes mid-scroll, and reverse scroll.
-    const syncSectionProgress=()=>{
-      const m=motion.current
-      const vh=Math.max(1,window.innerHeight)
-      const startY=vh*0.95
-      const span=Math.max(1,vh*0.80) // compact 0.8vh travel: start 'top 95%' → end 'top 15%'
-      for(let i=0;i<services.length;i++){
-        const id=services[i].id
-        if(m.reduced){
-          m.sectionProgress[id]=1
-          continue
-        }
-        const el=document.getElementById(id)
-        if(!el) continue
-        const top=el.getBoundingClientRect().top
-        const raw=(startY-top)/span
-        m.sectionProgress[id]=raw<=0?0:raw>=1?1:raw
-      }
-    }
     const update=()=>{
       const m=motion.current
       const value=chapterAt(window.scrollY,offsets.current)
       m.target=value
-      syncSectionProgress()
       document.documentElement.style.setProperty('--intro-rail',String(Math.max(0,Math.min(1,(.38-value)*6))))
       m.invalidate?.()
       setChapter(old=>old===Math.round(value)?old:Math.round(value))
     }
-    const change=()=>{motion.current.reduced=media.matches;setReduced(media.matches);syncSectionProgress();motion.current.invalidate?.()}
+    const change=()=>{motion.current.reduced=media.matches;setReduced(media.matches);motion.current.invalidate?.()}
     measure()
     const trigger=ScrollTrigger.create({id:'global-chapter-tracker',start:'top top',end:'max',onUpdate:update,onRefresh:()=>{measure();update()}})
     window.addEventListener('resize',measure)
@@ -124,35 +102,35 @@ function App() {
   const showFallback=!webgl||reduced
   return <div className={'app '+(chapter===0?'at-intro':'in-journey')} data-chapter={chapter}>
     <div className="backdrop" aria-hidden="true">
-      {(showFallback||stageLoading) && <div className={'fallback '+(chapter===0?'fallback-hero':'')} style={{backgroundImage:'url("'+fallbackImage+'")'}} />}
+      {showFallback && <div className={'fallback '+(chapter===0?'fallback-hero':'')} style={{backgroundImage:'url("'+fallbackImage+'")'}} />}
     </div>
     {!showFallback && <div className="canvas-layer" aria-hidden="true">
-      <SceneBoundary onError={()=>setWebgl(false)}>
-        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={()=>setWebgl(false)} onStageLoading={setStageLoading} />
+      <SceneBoundary onError={handleFallback}>
+        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} />
       </SceneBoundary>
     </div>}
     <div className="scrim" aria-hidden="true"/>
-    <header className={'site-header '+(chapter>0?'solid':'')}>
-      <a href="#intro" className="brand" aria-label="Pick Your Slot home"><Mark/><span>PickYourSlot<span className="brand-dot">.</span></span></a>
-      <nav aria-label="Main navigation">
-        <a href="#football">Explore services</a>
-        <a href="#booking">How it works</a>
-        <a href="#venues">Discover nearby</a>
-      </nav>
-      <a className="header-cta" href="#booking">Try booking <Arrow/></a>
-    </header>
+    <SiteNav kind="landing" solid={chapter>0}/>
     <main>
       <section id="intro" className="intro" aria-labelledby="intro-title">
         <div className="hero-copy">
           <div className="eyebrow"><span className="eyeline"/> LOCAL SERVICES, SIMPLIFIED</div>
-          <h1 id="intro-title">Your time.<br/><span>Your slot.</span></h1>
+          <h1 id="intro-title" className="landing-hero-heading">
+            <span className="landing-heading-line">
+              <span className="landing-heading-word"><span>Your</span></span>{' '}
+              <span className="landing-heading-word"><span>time.</span></span>
+            </span>
+            <br/>
+            <span className="landing-heading-line landing-heading-accent">
+              <span className="landing-heading-word"><span>Your</span></span>{' '}
+              <span className="landing-heading-word"><span>slot.</span></span>
+            </span>
+          </h1>
           <p>Discover local services, pick a time that works, and make your next plan in a few taps.</p>
           <div className="hero-actions">
             <a className="primary" href="#football">Explore services <Arrow down/></a>
-            <a className="text-action" href="#booking"><span className="play" aria-hidden="true">▶</span> How it works</a>
           </div>
         </div>
-        <div className="hero-index" aria-hidden="true"><span className="index-line"/><span>01 / 10</span><span className="index-label">SCROLL TO EXPLORE</span></div>
         <div className="category-rail">
           <div className="rail-heading"><span>EXPLORE BY CATEGORY</span><span>06 SERVICES</span></div>
           <div className="rail-items">{services.map((s,i)=><button key={s.id} onClick={()=>pick(i,s.id)} className="rail-item">
@@ -160,40 +138,30 @@ function App() {
           </button>)}</div>
         </div>
       </section>
-      {services.map((s,i)=>{
-        const stageIndex=i+1
-        return <PinnedSection
-          key={s.id}
-          id={s.id}
-          className="chapter service-chapter"
-          ariaLabelledBy={s.id+'-title'}
-          disabled={showFallback}
-          onProgress={(p)=>handleSectionProgress(s.id,stageIndex,p)}
-        >
-          <div className="chapter-copy">
-            <div className="eyebrow"><span className="eyeline"/> SERVICE {String(i+1).padStart(2,'0')} / 06</div>
-            <h2 id={s.id+'-title'}>{s.name}<span className="accent">.</span></h2>
-            <p>{s.description}</p>
-            <div className="chapter-actions">
-              <button className="primary" onClick={()=>pick(i,'booking')}>Try a slot <Arrow/></button>
-              <a className="text-action" href={'#'+chapters[i+2]}>Next scene <Arrow down/></a>
-            </div>
+      {services.map((s,i)=><section
+        key={s.id}
+        id={s.id}
+        className="chapter service-chapter"
+        aria-labelledby={s.id+'-title'}
+      >
+        <div className="chapter-copy">
+          <div className="eyebrow"><span className="eyeline"/> SERVICE {String(i+1).padStart(2,'0')} / 06</div>
+          <h2 id={s.id+'-title'}>{s.name}<span className="accent">.</span></h2>
+          <p>{s.description}</p>
+          <div className="chapter-actions">
+            <button className="primary" onClick={()=>pick(i,'booking')}>Try a slot <Arrow/></button>
           </div>
-          <div className="chapter-counter" aria-hidden="true">{String(i+2).padStart(2,'0')} / 10</div>
-        </PinnedSection>
-      })}
+        </div>
+      </section>)}
       <section id="venues" className="chapter" aria-labelledby="venues-title">
         <div className="chapter-copy">
           <div className="eyebrow"><span className="eyeline"/> LOCAL DISCOVERY</div>
           <h2 id="venues-title">Find it<br/>nearby<span className="accent">.</span></h2>
           <p>Choose a service to preview your journey. This city and its venues are illustrative.</p>
           <label className="field-label" htmlFor="service-select">Service category</label>
-          <select id="service-select" value={selected} onChange={e=>pick(Number(e.target.value))}>
-            {services.map((s,i)=><option value={i} key={s.id}>{s.name}</option>)}
-          </select>
+          <ServicePicker id="service-select" value={selected} onChange={i=>pick(i)}/>
           <div className="chapter-actions"><button className="primary" onClick={()=>go('booking')}>Choose a time <Arrow/></button></div>
         </div>
-        <div className="chapter-counter" aria-hidden="true">08 / 10</div>
       </section>
       <section id="booking" className="chapter" aria-labelledby="booking-title">
         <div className="chapter-copy booking-copy">
@@ -201,15 +169,12 @@ function App() {
           <h2 id="booking-title">Pick a slot<span className="accent">.</span></h2>
           <p>Explore the booking flow with a sample date and time.</p>
           <label className="field-label" htmlFor="booking-service">Service</label>
-          <select id="booking-service" value={selected} onChange={e=>pick(Number(e.target.value))}>
-            {services.map((s,i)=><option value={i} key={s.id}>{s.name}</option>)}
-          </select>
+          <ServicePicker id="booking-service" value={selected} onChange={i=>pick(i)}/>
           <fieldset><legend>Date</legend><div className="choices dates">{dates.map(d=><button key={d.key} aria-pressed={date===d.key} onClick={()=>setDate(d.key)}><small>{d.day}</small>{d.date}</button>)}</div></fieldset>
           <fieldset><legend>Time</legend><div className="choices">{slots.map(t=><button key={t} aria-pressed={slot===t} onClick={()=>setSlot(t)}>{t}</button>)}</div></fieldset>
           <div className="chapter-actions"><button className="primary" onClick={()=>go('confirmation')}>Confirm demo <Arrow/></button></div>
           <small className="note">Simulation only. No reservation is made.</small>
         </div>
-        <div className="chapter-counter" aria-hidden="true">09 / 10</div>
       </section>
       <section id="confirmation" className="chapter" aria-labelledby="confirmation-title">
         <div className="chapter-copy">
@@ -225,13 +190,11 @@ function App() {
           <div className="eyebrow"><span className="eyeline"/> YOUR NEXT EXPERIENCE</div>
           <h2 id="experience-title">Make it yours<span className="accent">.</span></h2>
           <p>Your {services[selected].name.toLowerCase()} experience is ready to explore.</p>
-          <a className="text-action" href="/credits.html" target="_blank" rel="noreferrer">3D asset credits ↗</a>
-          <div className="chapter-actions"><a className="primary" href="https://pickyourslot.com/" target="_blank" rel="noreferrer">Visit Pick Your Slot <Arrow/></a><a href="#intro" className="text-action">Back to top ↑</a></div>
+          <div className="chapter-actions"><a className="primary" href="https://play.google.com/store/search?q=pick%20your%20slot&c=apps&hl=en_IN" target="_blank" rel="noreferrer">Visit Pick Your Slot <Arrow/></a><a href="#intro" className="text-action">Back to top ↑</a></div>
         </div>
-        <div className="chapter-counter" aria-hidden="true">10 / 10</div>
       </section>
-    </main>
+    </main><SiteFooter/>
   </div>
 }
 
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(location.pathname.startsWith('/features')?<Features/>:location.pathname.startsWith('/about')?<About/>:<App/>)

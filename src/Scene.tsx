@@ -9,7 +9,6 @@ import { BookingScene } from './Booking'
 import { VenueVisit } from './VenueVisit'
 import { Venue } from './Architecture'
 import { applyCameraPose } from './components/three/CameraController'
-import { explodedConfigs } from './components/immersive/sectionConfig'
 import {primeSceneAssets} from './sceneAssets'
 import {markScene,sceneKey,sceneStatus} from './readiness'
 import {
@@ -22,8 +21,6 @@ import {
 
 export type Motion={
   target:number;current:number;visible:boolean;reduced:boolean;mobile:boolean;
-  sectionProgress:Record<string,number>;
-  pinnedSection:string|null;
   invalidate?:()=>void
 }
 type Props={motion:React.RefObject<Motion>;chapter:number;selected:number;date:string;slot:string;fallback:()=>void;onStageLoading?:(loading:boolean)=>void}
@@ -53,11 +50,11 @@ function SetPiece({index,name,selected,date,slot,onReady}:{index:number;name:str
 }
 const CachedSetPiece=memo(SetPiece)
 function createBlend(){
-  const rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true})
+  const rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
   const quad=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1)
   const mat=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
-    uniforms:{frame:{value:rt.texture},opacity:{value:0}},
-    vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    uniforms:{frame:{value:rt.texture},opacity:{value:0},zoom:{value:1}},
+    vertexShader:'varying vec2 v;uniform float zoom;void main(){v=(uv-.5)/zoom+.5;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:`uniform sampler2D frame;uniform float opacity;varying vec2 v;
     void main(){
       vec4 col=texture2D(frame,v);
@@ -70,23 +67,38 @@ function createBlend(){
 }
 function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initialQuality}:Props&{initialQuality:QualityProfile}){
   const {camera,scene,gl,invalidate,size,setDpr}=useThree()
+  const gpuProbe=useMemo(()=>{
+    if(typeof window==='undefined')return null
+    const ctx=gl.getContext() as WebGLRenderingContext
+    const ext=ctx.getExtension('EXT_disjoint_timer_query_webgl2')
+    const info={webgl2:ctx instanceof WebGL2RenderingContext,timerQuery:!!ext,renderer:'',vendor:''}
+    try{const dbg=ctx.getExtension('WEBGL_debug_renderer_info');if(dbg){info.renderer=String(ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL)||'');info.vendor=String(ctx.getParameter(dbg.UNMASKED_VENDOR_WEBGL)||'')}}catch{}
+    return info
+  },[gl])
+  useEffect(()=>{if(gpuProbe&&(location.hostname==='127.0.0.1'||location.hostname==='localhost'))Object.assign(window,{__PYS_GPU_DIAGNOSTICS__:gpuProbe})},[gpuProbe])
+  const firstFrame=useRef<Set<number>>(new Set())
   const haze=useMemo(()=>new T.FogExp2(0x354365,.014),[])
   const blend=useMemo(createBlend,[])
-  const [held,setHeld]=useState(0)
+  const heldRef=useRef(0)
   const [qualityTier,setQualityTier]=useState<QualityTier>(initialQuality.tier)
   const qualityMonitor=useMemo(()=>new AdaptiveQualityMonitor(),[])
   const profile=QUALITY_PROFILES[qualityTier]
   const [prewarmTarget,setPrewarmTarget]=useState<number|null>(null)
   const [readyChapter,setReadyChapter]=useState<number|null>(null)
   const lastScrollAt=useRef(0)
-  // Keep every visited stage cached in memory (visible={false} when inactive).
-  // Immediately prioritize the active chapter AND its direct next neighbor while scrolling
-  // so destination scenes are never starved by an idle guard.
+  // Keep loader caches warm, but only mount the active transition window. Every visited
+  // stage used to remain mounted, so invisible scenes still ran useFrame callbacks,
+  // lights and scene-graph traversal on every demand-rendered frame.
   const visited=useRef<Set<number>>(new Set([0]))
   visited.current.add(chapter)
   if(prewarmTarget!==null&&prewarmTarget>=0&&prewarmTarget<=10){
     visited.current.add(prewarmTarget)
   }
+  const mountedStages=useMemo(()=>{
+    const stages=new Set<number>([chapter,Math.max(0,chapter-1),Math.min(10,chapter+1)])
+    if(prewarmTarget!==null)stages.add(prewarmTarget)
+    return stages
+  },[chapter,prewarmTarget])
   const onStageReady=useMemo(()=>()=>invalidate(),[invalidate])
   const frame=useRef({last:0,frames:0})
   const loadingState=useRef<boolean|null>(null)
@@ -96,6 +108,15 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     loadingState.current=loading
     queueMicrotask(()=>onStageLoading?.(loading))
   }
+  // A direct jump can skip the chapter whose idle callback would normally
+  // prime the next scene. Prioritize the actual destination immediately, while
+  // keeping the request deduplicated by the shared loader caches.
+  useEffect(()=>{
+    const key=sceneKey(chapter,names[chapter])
+    if(sceneStatus(key)==='NOT_REQUESTED')markScene(key,'ASSET_FETCHING')
+    primeSceneAssets(chapter,selected,gl)
+    markScene(key,'ASSET_DECODING')
+  },[chapter,selected,gl])
   // Queue the nearest stage in the same loader cache used by the mounted scene.
   useEffect(()=>{
     if(readyChapter!==chapter)return
@@ -107,7 +128,10 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
       if(sceneStatus(key)==='NOT_REQUESTED')markScene(key,'ASSET_FETCHING')
       primeSceneAssets(next,selected,gl)
       markScene(key,'ASSET_DECODING')
-    },chapter===0?450:300)
+    // The hero is the only transition where the destination is known from the
+    // initial frame. Start football's network/CPU preparation while the phone
+    // remains visible, without changing scheduling for later chapters.
+    },chapter===0?80:chapter===1||chapter===2?140:300)
     return ()=>clearTimeout(timer)
   },[chapter,selected,readyChapter])
   // Track scroll activity without intercepting native scrolling.
@@ -121,6 +145,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     const targetDpr=Math.min(profile.dprMax,Math.max(profile.dprMin,window.devicePixelRatio))
     setDpr(targetDpr)
     gl.shadowMap.enabled=profile.shadows
+    gl.shadowMap.autoUpdate=profile.shadows
     invalidate()
   },[profile,setDpr,gl,invalidate])
   // Mount one upcoming stage after a short quiet interval, before it is onscreen.
@@ -145,7 +170,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
         setPrewarmTarget(next)
       }
     }
-    timer=setTimeout(check,Math.min(850,profile.prewarmDelayMs))
+    timer=setTimeout(check,chapter===0?220:chapter===1||chapter===2?180:Math.min(850,profile.prewarmDelayMs))
     return ()=>{
       cancelled=true
       if(timer)clearTimeout(timer)
@@ -154,7 +179,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     }
   },[chapter,profile.prewarmDelayMs,readyChapter])
   useEffect(()=>{
-    const ratio=gl.getPixelRatio()
+    const ratio=Math.min(1,gl.getPixelRatio()*0.68)
     blend.rt.setSize(Math.max(1,Math.round(size.width*ratio)),Math.max(1,Math.round(size.height*ratio)))
   },[blend,size.width,size.height,gl])
   useEffect(()=>{
@@ -169,47 +194,65 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
   useFrame((_,dt)=>{
     const m=motion.current
     if(!m.visible)return
-    // Critically damp the chapter coordinate so wheel, trackpad and touch input all
-    // produce the same settled camera motion without a second scroll engine.
+    // Weighted Apple-like critically damped glide (identical forward & reverse)
     const distance=Math.abs(m.target-m.current)
-    m.current=distance<.0008?m.target:T.MathUtils.damp(m.current,m.target,18,Math.min(dt,.05))
+    // A distant anchor jump should never be animated through every chapter:
+    // doing so leaves the hero visible while the real destination is loading.
+    // Keep the cinematic damping for adjacent chapters, but synchronize large
+    // jumps directly to the scroll-authoritative destination.
+    m.current=distance>1.25?m.target:(distance<.0008?m.target:T.MathUtils.damp(m.current,m.target,11,Math.min(dt,.05)))
     scene.userData.progress=clamp(m.current,0,10)
-    scene.userData.sectionProgress=m.sectionProgress
     if(distance>.0008)invalidate()
   },-2)
+  useFrame(()=>{
+    if(firstFrame.current.has(chapter))return
+    firstFrame.current.add(chapter)
+    if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
+      const mark=`pys:first-visible-render:${chapter}`
+      performance.mark(mark)
+      const diagnostics=(window as Window&{__PYS_GPU_DIAGNOSTICS__?:any}).__PYS_GPU_DIAGNOSTICS__
+      if(diagnostics)diagnostics.scenes={...(diagnostics.scenes??{}),[chapter]:{firstVisibleMark:mark,at:performance.now()}}
+    }
+  },-1)
   useFrame(()=>{
     const m=motion.current,p=scene.userData.progress??0
     if(!m.visible)return
     const index=Math.floor(p),fraction=p-index
-    // Start revealing incoming 3D scene EARLY so its exploded model is ALREADY visible as its heading enters!
-    const k=smooth((fraction-.08)/.50)
-    const sets=scene.children.filter(o=>o.name.startsWith('stage-'))
-    const stage=(n:number)=>sets.find(o=>o.userData.index===n)
-    const first=stage(index),second=stage(index+1)
+    // Smooth symmetrical crossfade (0% → 100%) between consecutive 3D scenes
+    const k=smooth((fraction-.12)/.62)
+    let first:T.Object3D|undefined,second:T.Object3D|undefined
+    for(let i=0;i<scene.children.length;i++){
+      const o=scene.children[i]
+      if(!o.name.startsWith('stage-'))continue
+      if(o.userData.index===index)first=o
+      else if(o.userData.index===index+1)second=o
+    }
     const wanted=k>=.5?Math.min(10,index+1):index
-    const wantedObj=stage(wanted)
-    const active=k>=.5?wantedObj:first
-    const overlap=k>0&&k<1&&Boolean(first)&&Boolean(second)
+    // Avoid rendering both full scenes for the imperceptible tails of the
+    // crossfade. The outgoing scene owns the first 8% and the incoming scene
+    // owns the final 8%; the expensive dual render is reserved for the visible
+    // portion of the transition.
+    const overlap=k>.04&&k<.96&&Boolean(first)&&Boolean(second)
+    // Always keep `first` as the base during overlap so it NEVER pops out at k=0.5!
+    // Outside overlap, render whichever single scene owns the viewport.
+    const active=overlap?first:(k>=.96?second:first)??(wanted===index+1?second:first)
     if(!active){
       reportLoading(true)
-      // Destination model is still loading: clear frame cleanly rather than showing the WRONG section's model
-      gl.setRenderTarget(null);gl.autoClear=true;gl.clear()
+      // Keep the last valid frame on screen while Suspense prepares a skipped
+      // destination. Clearing here produced a blank flash during fast jumps.
       Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,stage:wanted,
         incoming:null,blend:0,view:'loading:'+names[wanted],quality:qualityTier,loading:true}})
       return
     }
-    const current=overlap&&k>=.45?second!:active
-    if(current.userData.index!==held)setHeld(current.userData.index)
+    const current=overlap&&k>=.5?second!:active
+    heldRef.current=current.userData.index
     const draw=(o:T.Object3D)=>{
-      const {name,env,index,ambient,exposure}=o.userData
-      const key=sceneKey(index,name)
+      const {name,env,index:stageIndex,ambient,exposure}=o.userData
+      const key=sceneKey(stageIndex,name)
       if(sceneStatus(key)!=='READY')markScene(key,'GPU_PREPARING')
       scene.fog=name==="football"||name==="venues"?haze:null;scene.environment=env;scene.environmentIntensity=ambient;gl.toneMappingExposure=exposure
-      // Use independent continuous GSAP progress for exploded sports models
-      const hasExploded=Boolean(explodedConfigs[name])
-      const camProgress=hasExploded
-        ? (m.sectionProgress[name] ?? clamp(p-index,0,1))
-        : clamp(p-index,0,1)
+      // Symmetrical smooth camera progress for both forward and reverse scrolling
+      const camProgress=clamp(p-stageIndex+0.5,0,1)
       applyCameraPose(camera as T.PerspectiveCamera,name,camProgress,size.width)
       o.visible=true
       gl.render(scene,camera)
@@ -218,12 +261,19 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     }
     gl.info.reset();gl.setRenderTarget(null);gl.autoClear=true
     draw(active)
+    // All scene lights opt into static shadow maps. Once the first frame has
+    // submitted those maps, prevent the renderer from reconsidering them on
+    // every scroll frame. This removes redundant shadow work without changing
+    // the authored lighting or animated object transforms.
+    if(gl.shadowMap.enabled&&gl.shadowMap.autoUpdate)gl.shadowMap.autoUpdate=false
     if(active.userData.index===chapter&&readyChapter!==chapter)queueMicrotask(()=>setReadyChapter(chapter))
     reportLoading(false)
     const basePos=camera.position.toArray()
     if(overlap&&second){
       gl.setRenderTarget(blend.rt);draw(second);gl.setRenderTarget(null)
       blend.mat.uniforms.opacity.value=k
+      // Gentle Apple-like depth settle as the incoming model glides in (1.035 → 1.0)
+      blend.mat.uniforms.zoom.value=1.035-0.035*k
       gl.autoClear=false;gl.render(blend.quad,blend.cam);gl.autoClear=true
     }
     const f=frame.current,now=performance.now()
@@ -237,7 +287,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,camera:basePos,stage:active.userData.index,
       incoming:overlap&&second?second.userData.index:null,blend:overlap?k:0,view:current.userData.name,...metrics},__PYS_METRICS__:metrics})
   },1)
-  return <>{names.map((name,i)=>visited.current.has(i)&&<Suspense fallback={null} key={i+'-'+name}>
+  return <>{names.map((name,i)=>mountedStages.has(i)&&<Suspense fallback={null} key={i+'-'+name}>
     <CachedSetPiece index={i} name={name} selected={selected} date={date} slot={slot} onReady={onStageReady}/>
   </Suspense>)}</>
 }

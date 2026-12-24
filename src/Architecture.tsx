@@ -1,18 +1,13 @@
-import {useMemo,useEffect,useRef,useCallback} from 'react'
+import {useMemo,useEffect,useRef} from 'react'
 import {useFrame,useThree} from '@react-three/fiber'
-import {RoundedBox} from '@react-three/drei'
+import {useGLTF,RoundedBox} from '@react-three/drei'
 import * as T from 'three'
-import {Reflector} from 'three/examples/jsm/objects/Reflector.js'
 import {Contact,Glow,Surroundings,useMap,type XYZ} from './Pitch'
 import {Licensed,FloorProp} from './Models'
-import {ExplodedModel} from './components/three/ExplodedModel'
-import {explodedConfigs} from './components/immersive/sectionConfig'
 import layouts from './layouts.json'
 
 type Room=keyof typeof layouts
 const dims:Record<Room|'cricket',XYZ>={badminton:[15,23,7],fitness:[13,17,4.45],salon:[10,16,3.92],carwash:[10,14,4.2],cricket:[13,25,5]}
-function clamp01(n:number){return n<0?0:n>1?1:n}
-function easeOut(t:number){return 1-Math.pow(1-t,3)}
 
 function Finish({room}:{room:Room|'cricket'}){
   const [w,d]=dims[room]
@@ -22,16 +17,7 @@ function Finish({room}:{room:Room|'cricket'}){
   const diffuse=useMap(path('color'),w/3,d/3,true),normal=useMap(path('normal'),w/3,d/3)
   const rough=useMap(path('rough'),w/3,d/3),light=useMap(room+'-light.png',1,1,true)
   const tint={salon:'#c7a47d',fitness:'#5c6265',badminton:'#a98b68',cricket:'#819776',carwash:'#353e44'}[room]
-  const meshRef=useRef<T.Mesh>(null)
-  const scene=useThree(s=>s.scene)
-  useFrame(()=>{
-    if(!meshRef.current)return
-    const p=(scene.userData.sectionProgress as Record<string,number>|undefined)?.[room]??1
-    // Subtle bounded floor settle (0% → 30%); completely static at p === 1
-    const t=easeOut(clamp01(p/0.30))
-    meshRef.current.position.y=p>=1?0:-0.28*(1-t)
-  })
-  return <mesh ref={meshRef} rotation={[-Math.PI/2,0,0]} receiveShadow>
+  return <mesh rotation={[-Math.PI/2,0,0]} receiveShadow>
     <planeGeometry args={[w,d]}/>
     <meshStandardMaterial map={diffuse} normalMap={normal} normalScale={[.42,.42]} roughnessMap={rough}
       color={tint} roughness={wood?.54:grass?.94:room==='carwash'?.4:.88} lightMap={light} lightMapIntensity={room==='cricket'?.3:1.72}
@@ -40,43 +26,44 @@ function Finish({room}:{room:Room|'cricket'}){
 }
 
 function Structure({room}:{room:Room}){
+  const {scene}=useGLTF('/models/'+room+'-architecture.glb')
   const wood=useMap('wood_floor_diff.jpg',1.2,1.2,true),normal=useMap('concrete_floor_nor_gl_1k.jpg',1,1)
-  const customize=useCallback((o:T.Mesh,m:T.MeshStandardMaterial)=>{
-    if(m.name.includes('Walnut')){m.map=wood;m.color.set('#cfa477');m.roughness=.46}
-    if(m.name.includes('Limewash')||m.name.includes('Acoustic')){m.normalMap=normal;m.normalScale.set(.14,.14)}
-    if(m.name.includes('luminaire'))m.emissiveIntensity=room==='salon'?3.5:4.7
-    o.castShadow=false;o.receiveShadow=true
-  },[wood,normal,room])
-  return <ExplodedModel url={'/models/'+room+'-architecture.glb'} config={explodedConfigs[room]} customizeMaterial={customize}/>
+  const c=useMemo(()=>{
+    const set=scene.clone(true)
+    set.traverse(o=>{
+      if(!(o instanceof T.Mesh))return
+      const m=o.material=o.material.clone() as T.MeshStandardMaterial
+      if(m.name.includes('Walnut')){m.map=wood;m.color.set('#cfa477');m.roughness=.46}
+      if(m.name.includes('Limewash')||m.name.includes('Acoustic')){m.normalMap=normal;m.normalScale.set(.14,.14)}
+      if(m.name.includes('luminaire'))m.emissiveIntensity=room==='salon'?3.5:4.7
+      o.castShadow=false;o.receiveShadow=true
+    })
+    return set
+  },[scene,wood,normal,room])
+  useEffect(()=>()=>{c.traverse(o=>{if(o instanceof T.Mesh)o.material.dispose()})},[c])
+  return <primitive object={c}/>
 }
-// A single oblique, reflected camera renders all coplanar mirrors, or the wet floor.
+// Lightweight single-pass glossy mirror / wet-floor finish (zero double scene rendering!)
 function Reflection({room}:{room:Room}){
   const water=room==='carwash',salon=room==='salon'
   const [w,d]=dims[room]
-  const small=useThree(s=>s.size.width<760)
-  const normal=useMap('concrete_floor_nor_gl_1k.jpg'),rough=useMap('concrete_floor_rough_1k.jpg')
-  const ref=useMemo(()=>{
-    const plane=new T.PlaneGeometry(water?w:salon?16:9.36,water?d:salon?2.05:2.94)
-    const mir=new Reflector(plane,{textureWidth:small?256:512,textureHeight:small?192:384,clipBias:.001,multisample:0})
-    const mat=mir.material as T.ShaderMaterial
-    mat.uniforms.distortion={value:normal};mat.uniforms.roughMap={value:rough}
-    mat.vertexShader='varying vec2 coord;\n'+mat.vertexShader.replace('void main() {','void main() {coord=uv;')
-    mat.fragmentShader='varying vec2 coord;uniform sampler2D distortion,roughMap;\n'+mat.fragmentShader.replace('vec4 base = texture2DProj( tDiffuse, vUv );',water?`
-      vec2 uv=coord*vec2(3.,4.5);
-      vec2 warp=texture2D(distortion,uv).xy-.5;
-      float film=smoothstep(.16,.76,texture2D(roughMap,uv*.66).r);
-      vec2 p=vUv.xy/vUv.w+warp*.029;
-      vec4 base=texture2D(tDiffuse,p)*.65+texture2D(tDiffuse,p+vec2(.002,.005))*.2+texture2D(tDiffuse,p-vec2(.001,.003))*.15;`:
-      (salon?`vec2 pt=abs(vec2(fract(coord.x*4.)-.5,coord.y-.5)*vec2(4.,2.05));
-       vec2 q=pt-vec2(.64,.91);if(length(max(q,0.))>.115)discard;`:'')+'vec4 base=texture2DProj(tDiffuse,vUv);')
-      .replace('vec4( blendOverlay( base.rgb, color ), 1.0 )',water?'vec4(base.rgb*.62,.28+.42*film)':'vec4(base.rgb*.76+vec3(.027,.025,.021),1.)')
-    if(water){mat.transparent=true;mat.depthWrite=false;mir.renderOrder=2;mir.rotation.x=-Math.PI/2;mir.position.y=.003}
-    else if(salon){mir.position.set(-4.67,2.03,0);mir.rotation.y=Math.PI/2}
-    else mir.position.set(0,1.78,-8.23)
-    return mir
-  },[room,small,normal,rough])
-  useEffect(()=>()=>{ref.geometry.dispose();ref.dispose()},[ref])
-  return <primitive object={ref}/>
+  const rough=useMap('concrete_floor_rough_1k.jpg')
+  if(water){
+    return <mesh rotation={[-Math.PI/2,0,0]} position={[0,.004,0]} receiveShadow>
+      <planeGeometry args={[w,d]}/>
+      <meshStandardMaterial color="#182228" metalness={.82} roughness={.22} roughnessMap={rough} transparent opacity={.46} depthWrite={false}/>
+    </mesh>
+  }
+  if(salon){
+    return <>{[-6,-2,2,6].map(z=><mesh key={z} position={[-4.67,2.03,z]} rotation={[0,Math.PI/2,0]}>
+      <planeGeometry args={[1.38,1.88]}/>
+      <meshStandardMaterial color="#3a332d" metalness={.96} roughness={.08} envMapIntensity={1.6}/>
+    </mesh>)}</>
+  }
+  return <mesh position={[0,1.78,-8.23]}>
+    <planeGeometry args={[9.36,2.94]}/>
+    <meshStandardMaterial color="#2c3135" metalness={.95} roughness={.09} envMapIntensity={1.45}/>
+  </mesh>
 }
 function InteriorLights({room}:{room:Room}){
   const warm=room==='salon'||room==='fitness',wash=room==='carwash'
@@ -84,7 +71,14 @@ function InteriorLights({room}:{room:Room}){
   const y=h-.79
   const scene=useThree(s=>s.scene)
   const key=useRef<T.DirectionalLight>(null)
-  useFrame(()=>{if(key.current)key.current.intensity=(warm?1.33:1.06)+.24*Math.sin((scene.userData.progress||0)*3.1)})
+  const lastProgress=useRef(-1)
+  useFrame(()=>{
+    if(!key.current||room==='salon'||room==='carwash')return
+    const progress=scene.userData.progress||0
+    if(Math.abs(progress-lastProgress.current)<.015)return
+    lastProgress.current=progress
+    key.current.intensity=(warm?1.33:1.06)+.24*Math.sin(progress*3.1)
+  })
   return <>
     <hemisphereLight args={[warm?'#fff0d8':'#dbeaff',warm?'#806147':'#425661',.48]}/>
     <directionalLight ref={key} position={[-6,7,wash?6:2]} color={warm?'#ffe1be':'#d0e5ff'} castShadow
@@ -96,17 +90,8 @@ function InteriorLights({room}:{room:Room}){
 }
 function Court(){
   const n=useMap('rubber_tiles_nor_gl_1k.jpg',2,4),r=useMap('rubber_tiles_rough_1k.jpg',2,4)
-  const matRef=useRef<T.Mesh>(null)
-  const scene=useThree(s=>s.scene)
-  useFrame(()=>{
-    if(!matRef.current)return
-    const p=(scene.userData.sectionProgress as Record<string,number>|undefined)?.badminton??1
-    // Court surface rises strictly within the court floor envelope (0.05 → 0.35); static at p === 1
-    const t=easeOut(clamp01((p-0.05)/0.30))
-    matRef.current.position.y=p>=1?0.034:0.034+0.32*(1-t)
-  })
   return <>
-    <mesh ref={matRef} rotation={[-Math.PI/2,0,0]} position={[0,.034,0]} receiveShadow>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,.034,0]} receiveShadow>
       <planeGeometry args={[6.1,13.4]}/><meshStandardMaterial color="#087363" roughness={.49} normalMap={n} normalScale={[.3,.3]} roughnessMap={r}/>
     </mesh>
     {[-4,0,4].flatMap(x=>[-6,-2,2,6].map(z=><Glow key={x+'/'+z} at={[x,5.62,z]} size={3.2} strength={.36} color="#f8ffed"/>))}
@@ -116,12 +101,11 @@ function Court(){
 }
 function Salon(){
   return <>{[-6,-2,2,6].map(z=><group key={z} position={[-4.735,2.03,z]} rotation={[0,Math.PI/2,0]}>
-    <RoundedBox args={[1.59,2.13,.105]} radius={.145} smoothness={4}>
+    <RoundedBox args={[1.59,2.13,.105]} radius={.145} smoothness={2}>
       <meshStandardMaterial metalness={.88} roughness={.27} color="#bd925e"/>
     </RoundedBox>
-    <pointLight position={[0,.55,.8]} intensity={7.4} distance={3.65} color="#ffbf7e"/>
     {[-.98,.98].map(x=><Glow key={x} at={[x,0,.22]} size={1.64} color="#ffb363" strength={.32}/>)}
-  </group>)}<pointLight position={[-1,2,-6.72]} intensity={11} distance={3} color="#ffb874"/></>
+  </group>)}<pointLight position={[-2.2,2.2,0]} intensity={32} distance={14} color="#ffb874"/></>
 }
 function Wash(){
   const world=useThree(s=>s.scene),drops=useRef<T.Points>(null)
@@ -130,14 +114,20 @@ function Wash(){
     new T.CatmullRomCurve3([[-4.7,3.3,-2],[-4.4,2.5,-1],[-4.4,1.17,0],[-4.5,.75,-.51],[-4.5,2.1,-1.33],[-4.7,2.33,-2.13]].map(p=>new T.Vector3(...p)))],[])
   const spray=useMemo(()=>{
     const b=new T.BufferGeometry(),v=[]
-    for(let i=1;i<=700;i++){
+    for(let i=1;i<=420;i++){
       const t=(i*.618034)%1,a=(i*7.31),r=.06+.43*t
       v.push((i%2?1:-1)*(1.85-t*.99)+Math.cos(a)*r,2.52-t*2.43,Math.sin(a)*r+(i%3===0?1.21:-.93))
     }
     b.setAttribute('position',new T.Float32BufferAttribute(v,3));return b
   },[])
   useEffect(()=>()=>spray.dispose(),[spray])
-  useFrame(()=>{if(drops.current)drops.current.position.y=-.16*Math.sin((world.userData.progress||0)*19)})
+  const lastProgress=useRef(-1)
+  useFrame(()=>{
+    const progress=world.userData.progress||0
+    if(!drops.current||Math.abs(progress-lastProgress.current)<.01)return
+    lastProgress.current=progress
+    drops.current.position.y=-.16*Math.sin(progress*19)
+  })
   return <>
     {lines.map((curve,i)=><mesh key={i} castShadow><tubeGeometry args={[curve,80,.027,9,false]}/><meshStandardMaterial color="#161b1d" roughness={.36}/></mesh>)}
     <points geometry={spray} ref={drops}><pointsMaterial size={.009} color="#b1e9ff" transparent opacity={.54} depthWrite={false}/></points>
@@ -148,37 +138,33 @@ function Wash(){
   </>
 }
 function Cricket(){
-  const customize=useCallback((o:T.Mesh)=>{
-    o.visible=/Practice.nets|Net.supports/.test(o.name)
-    o.castShadow=true;o.receiveShadow=true
-  },[])
+  const {scene}=useGLTF('/models/cricket-shell.glb')
+  const nets=useMemo(()=>{
+    const n=scene.clone(true)
+    n.traverse(o=>{
+      if(o instanceof T.Mesh){
+        o.visible=/Practice.nets|Net.supports/.test(o.name)
+        o.castShadow=true;o.receiveShadow=true
+      }
+    })
+    return n
+  },[scene])
   const clay=useMap('concrete_floor_diff_1k.jpg',1,7,true),normal=useMap('concrete_floor_nor_gl_1k.jpg',1,7)
   const opacity=useMap('fence007-opacity.jpg',15,2.4)
-  const netsRef=useRef<T.Group>(null)
-  const scene=useThree(s=>s.scene)
-  useFrame(()=>{
-    if(!netsRef.current)return
-    const p=(scene.userData.sectionProgress as Record<string,number>|undefined)?.cricket??1
-    // Keep side nets strictly inside the net enclosure height; static at p === 1
-    const t=easeOut(clamp01((p-0.35)/0.65))
-    netsRef.current.position.y=p>=1?0:0.45*(1-t)
-  })
   return <>
     <Surroundings day/>
     <Finish room="cricket"/>
-    <ExplodedModel url="/models/cricket-shell.glb" config={explodedConfigs.cricket} customizeMaterial={customize} castShadow/>
+    <primitive object={nets}/>
     <mesh position={[0,.044,0]} rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[3.1,21]}/><meshStandardMaterial color="#dcb688" normalMap={normal} normalScale={[.44,.44]} map={clay} roughness={.84}/></mesh>
-    <group ref={netsRef}>
-      {[-3,3].map(x=><mesh key={x} rotation={[0,Math.PI/2,0]} position={[x,1.83,0]}>
-        <planeGeometry args={[22,3.55]}/><meshStandardMaterial alphaMap={opacity} color="#252f26" side={T.DoubleSide} transparent opacity={.46} depthWrite={false}/>
-      </mesh>)}
-    </group>
+    {[-3,3].map(x=><mesh key={x} rotation={[0,Math.PI/2,0]} position={[x,1.83,0]}>
+      <planeGeometry args={[22,3.55]}/><meshStandardMaterial alphaMap={opacity} alphaTest={.32} color="#252f26" side={T.FrontSide} transparent={false} opacity={1} depthWrite/>
+    </mesh>)}
     {[-1,1].map(sign=><mesh key={sign} position={[0,.046,7.8*sign]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[3,.046]}/><meshStandardMaterial color="#fdf9e3"/></mesh>)}
     <Licensed name="cricket-stumps" position={[0,.02,-9]} height={.77}/>
     <FloorProp name="cricket-bat" position={[.84,.045,6.8]} length={.86} angle={.5}/>
     <Licensed name="cricket-ball" position={[.45,.046,6.63]} height={.073}/>
     <hemisphereLight args={['#d7e2ff','#8e754d',.57]}/>
-    <directionalLight position={[-10,6,-7]} color="#ffcc87" intensity={3.2} castShadow shadow-autoUpdate={false} shadow-needsUpdate shadow-mapSize={[2048,2048]} shadow-camera-left={-13} shadow-camera-right={13} shadow-camera-top={10} shadow-camera-bottom={-10} shadow-bias={-.00022}/>
+    <directionalLight position={[-10,6,-7]} color="#ffcc87" intensity={3.2} castShadow shadow-autoUpdate={false} shadow-needsUpdate shadow-mapSize={[1024,1024]} shadow-camera-left={-13} shadow-camera-right={13} shadow-camera-top={10} shadow-camera-bottom={-10} shadow-bias={-.00022}/>
     <Glow at={[-25,7,-34]} color="#ffaa5d" size={35} strength={.69}/>
   </>
 }
@@ -199,22 +185,6 @@ function District(){
     <directionalLight position={[3,7,6]} color="#c0daff" intensity={1.44}/>
   </>
 }
-function PropSlot({room,index,name,position,height,rotation}:{room:Room;index:number;name:string;position:XYZ;height?:number|null;rotation:number}){
-  const groupRef=useRef<T.Group>(null)
-  const scene=useThree(s=>s.scene)
-  useFrame(()=>{
-    if(!groupRef.current)return
-    const p=(scene.userData.sectionProgress as Record<string,number>|undefined)?.[room]??1
-    // Subtle bounded vertical settle inside the room (0.40 → 0.98); exact 0 offset at p === 1
-    const start=Math.min(0.68,0.40+(index%5)*0.05)
-    const t=easeOut(clamp01((p-start)/(1-start)))
-    groupRef.current.position.y=p>=1?0:0.35*(1-t)
-  })
-  return <group ref={groupRef}>
-    <Licensed name={name} position={position} height={height??undefined} rotation={rotation}/>
-    {position[1]<.03&&<Contact at={[position[0],.008,position[2]]} size={name==='family-sedan'?[3.43,6.5]:name==='treadmill'?[2.9,1.51]:[1.95,1.82]} opacity={.63}/>}
-  </group>
-}
 export function Venue({name}:{name:string}){
   if(name==='cricket')return <Cricket/>
   if(name==='venues')return <District/>
@@ -223,7 +193,10 @@ export function Venue({name}:{name:string}){
     <Structure room={room}/>
     <InteriorLights room={room}/>
     <Finish room={room}/>
-    {layouts[room].map(({name,position,height,rotation},i)=><PropSlot key={i} room={room} index={i} name={name} position={position as XYZ} height={height} rotation={rotation}/>)}
+    {layouts[room].map(({name,position,height,rotation},i)=><group key={i}>
+      <Licensed name={name} position={position as XYZ} height={height??undefined} rotation={rotation}/>
+      {position[1]<.03&&<Contact at={[position[0],.008,position[2]]} size={name==='family-sedan'?[3.43,6.5]:name==='treadmill'?[2.9,1.51]:[1.95,1.82]} opacity={.63}/>}
+    </group>)}
     {room!=='badminton'&&<Reflection room={room}/>}
     {room==='badminton'&&<Court/>}
     {room==='salon'&&<Salon/>}

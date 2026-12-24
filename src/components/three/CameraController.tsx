@@ -8,21 +8,27 @@ export const showcasePoses: Record<string, [CameraPose, CameraPose]> = {
   training: [[3.68, 1.53, 4.02, -2, 1.67, -1.9, 60], [3.35, 1.49, 2.8, -2.65, 1.54, -2.8, 56]],
   'wash-cafe': [[9, 3.1, 14, -3, 2, -6, 52], [6, 2.49, 10, -2, 1.64, -7, 49]],
   intro: [[0, 0, 10, 0, 0, 0, 36], [1.6, 0.23, 7.8, 1.64, 0, 0, 34]],
-  // Exploded → Showcase architectural sweeps
-  football: [[11.8, 7.6, 17.8, -0.5, 1.3, -2.5, 50], [3.9, 1.72, 10.6, -0.3, 1.15, -6.5, 50]],
-  badminton: [[9.6, 6.2, 16.4, -0.4, 2.4, -1.4, 52], [1.2, 1.38, 7.2, -0.45, 1.48, -3.5, 49]],
-  cricket: [[6.2, 4.4, 14.2, -0.6, 1.3, -2.8, 54], [0.7, 1.32, 6.9, -0.4, 0.9, -5.8, 50]],
-  fitness: [[7.8, 4.2, 11.4, -1.8, 1.9, -1.5, 52], [4.5, 1.36, 5.4, -2.1, 1.31, -2.4, 49]],
-  salon: [[4.1, 3.2, 8.8, -3.2, 1.9, -1.4, 50], [-0.02, 1.54, 4.0, -4.24, 1.47, -1.0, 46]],
-  carwash: [[6.8, 3.4, 9.2, -1.1, 1.6, 0.1, 47], [2.7, 1.07, 5.54, -1.17, 1.0, 0.4, 41]],
+  // Clean cinematic architectural camera sweeps (identical forward & reverse!)
+  football: [[6.4, 2.05, 13.6, -1.0, 0.7, -5.8, 51], [3.6, 1.58, 10.4, -0.3, 1.15, -6.8, 49]],
+  badminton: [[3.2, 1.65, 9.8, -1.0, 1.6, -2.0, 52], [0.2, 1.28, 6.8, -0.45, 1.48, -3.8, 49]],
+  cricket: [[2.4, 1.75, 10.8, -1.1, 1.0, -4.8, 54], [0.5, 1.26, 6.8, -0.4, 0.88, -5.8, 50]],
+  fitness: [[5.6, 1.62, 8.1, -3.0, 1.35, -1.8, 52], [4.5, 1.34, 5.36, -2.1, 1.31, -2.4, 49]],
+  salon: [[0.9, 1.5, 5.8, -4.8, 1.42, -1.5, 48], [-0.02, 1.54, 3.98, -4.24, 1.47, -1.0, 46]],
+  carwash: [[4.4, 1.3, 6.2, -1.4, 1.04, 0.2, 43], [2.7, 1.07, 5.54, -1.17, 1.0, 0.4, 41]],
   venues: [[6.1, 2.08, 13.8, -3.05, 2.8, -2.2, 53], [4, 1.66, 10.7, -1.9, 2.5, -1.8, 50]],
   booking: [[0, 0.05, 10, 0.34, 0, 0, 36], [0.55, 0.25, 9.45, 0.51, 0, 0, 36]],
   confirmation: [[0.55, 0.25, 9.45, 0.51, 0, 0, 36], [1, -0.22, 8.9, 0.9, 0, 0, 36]]
 }
 
-/** Smooth cinematic easing for camera sweeps */
-function easeInOutQuad(t: number) {
-  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
+/**
+ * The nearby/venue sweep uses a zero-velocity, zero-acceleration curve at
+ * both ends.  Using that same smootherstep curve for every authored pose
+ * keeps the camera pacing consistent across scene boundaries and makes
+ * reverse scrolling exactly match the forward path.
+ */
+function easeInOutSmootherstep(t: number) {
+  const x = clamp(t)
+  return x * x * x * (x * (x * 6 - 15) + 10)
 }
 
 /**
@@ -39,15 +45,15 @@ export function applyCameraPose(
   if (!pair) return
   const [a, b] = pair
   const t = clamp(sectionProgress, 0, 1)
-  const k = t >= 1 ? 1 : easeInOutQuad(t)
+  const k = t >= 1 ? 1 : easeInOutSmootherstep(t)
 
   const v = a.map((n, i) => n + (b[i] - n) * k)
 
-  // Subtle architectural orbital arc during mid-assembly; strictly 0 at t === 0 and t === 1
+  // Subtle cinematic orbital arc — identical forward (0→1) and reverse (1→0)
   if (t > 0 && t < 1 && (name === 'badminton' || name === 'football' || name === 'cricket')) {
     const arc = Math.sin(t * Math.PI)
-    v[0] += arc * (name === 'badminton' ? -0.9 : -0.6)
-    v[1] += arc * (name === 'badminton' ? 0.35 : 0.2)
+    v[0] += arc * (name === 'badminton' ? -0.55 : -0.4)
+    v[1] += arc * (name === 'badminton' ? 0.18 : 0.12)
   }
 
   const mobile = width < 760
