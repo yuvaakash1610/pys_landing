@@ -81,7 +81,7 @@ function InteriorLights({room}:{room:Room}){
   })
   return <>
     <hemisphereLight args={[warm?'#fff0d8':'#dbeaff',warm?'#806147':'#425661',.48]}/>
-    <directionalLight ref={key} position={[-6,7,wash?6:2]} color={warm?'#ffe1be':'#d0e5ff'} castShadow
+    <directionalLight ref={key} position={[-6,7,wash?6:2]} color={warm?'#ffe1be':'#d0e5ff'} castShadow={room!=='salon'&&room!=='carwash'}
       shadow-camera-left={-10} shadow-camera-right={10} shadow-camera-top={10} shadow-camera-bottom={-10} shadow-autoUpdate={false} shadow-needsUpdate shadow-mapSize={[1024,1024]} shadow-bias={-.00042} shadow-normalBias={.015}/>
     {[-1,1].flatMap(x=>[-1,1].map(z=><pointLight key={x+'/'+z} position={[x*w*.26,y,z*d*.205]}
       distance={w*.97} intensity={room==='badminton'?190:room==='carwash'?54:room==='salon'?47:65}
