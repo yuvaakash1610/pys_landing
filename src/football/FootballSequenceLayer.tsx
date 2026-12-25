@@ -150,12 +150,17 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
 
       const drawFrameIndex = (targetIdx: number): boolean => {
         if (!ctx || !cache || !manifest || canvasW <= 0 || canvasH <= 0) return false
-        const idx = findNearestDecodedFrame(
+        // Never search the whole sequence here. If only frame 0 has decoded and
+        // the user fast-scrolls to frame 70, a global nearest search returns
+        // frame 0 and falsely hides the poster. Hold the last valid frame until
+        // a genuinely nearby target is decoded instead.
+        const nearbyIdx = findNearestDecodedFrame(
           targetIdx,
           (i) => cache!.has(i),
           manifest.frameCount,
-          manifest.frameCount
+          8
         )
+        const idx = nearbyIdx >= 0 ? nearbyIdx : (lastDisplayed >= 0 ? lastDisplayed : -1)
         if (idx === -1) return false
         if (idx === lastDisplayed && hasRevealedCanvas) return true
 
@@ -215,7 +220,13 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
 
           const focalX = window.innerWidth < 760 ? mobileFocalX : 0.5
           activeRect = computeCoverRect(srcW, srcH, canvasW, canvasH, focalX, 0.5)
-          activeBudgetBytes = selectMemoryBudgetBytes(signals)
+          // This page can mount up to eight sequence layers. The generic
+          // device budget is intentionally capped per sequence so warm layers
+          // cannot collectively consume hundreds of MiB of decoded RGBA data.
+          activeBudgetBytes = Math.min(
+            selectMemoryBudgetBytes(signals),
+            signals.viewportWidth < 760 ? 24 * 1024 * 1024 : 48 * 1024 * 1024
+          )
           baseConcurrency = selectConcurrency(signals)
           cache = new DecodedFrameCache(currentMode === 'active' ? activeBudgetBytes : Math.round(activeBudgetBytes * 0.45))
           loader = new FrameLoader({

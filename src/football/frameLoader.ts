@@ -66,6 +66,7 @@ export class FrameLoader {
   private disposed = false
   private paused = false
   private deferSort = false
+  private lastPriorityCenter = -1
 
   constructor(options: LoaderOptions) {
     this.urls = options.urls
@@ -130,6 +131,19 @@ export class FrameLoader {
   prioritizeWindow(centerIndex: number, direction: 1 | -1, forwardRadius = 14, backwardRadius = 8) {
     if (this.disposed) return
     const last = this.urls.length - 1
+    const priorityJump = this.lastPriorityCenter < 0 || Math.abs(centerIndex - this.lastPriorityCenter) >= 6
+    this.lastPriorityCenter = centerIndex
+    if (priorityJump) {
+      // Fast scrolling can leave several background requests occupying all
+      // decode slots. Abort only clearly stale requests; nearby work remains
+      // intact and browser HTTP caching avoids a costly network refetch.
+      const keepRadius = Math.max(forwardRadius, backwardRadius) + 10
+      for (const [index, controller] of this.inflight) {
+        if (index !== 0 && index !== last && Math.abs(index - centerIndex) > keepRadius) {
+          controller.abort()
+        }
+      }
+    }
     this.deferSort = true
     try {
       // Always protect first frame, final frame, and exact current frame
