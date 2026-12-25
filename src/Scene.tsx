@@ -4,10 +4,7 @@ import { useEnvironment } from '@react-three/drei'
 import * as T from 'three'
 import { clamp, services } from './timeline.js'
 import { Product } from './Models'
-import { Pitch, Sky } from './Pitch'
 import { BookingScene } from './Booking'
-import { VenueVisit } from './VenueVisit'
-import { Venue } from './Architecture'
 import { applyCameraPose } from './components/three/CameraController'
 import {primeSceneAssets} from './sceneAssets'
 import {markScene,sceneKey,sceneStatus} from './readiness'
@@ -43,25 +40,19 @@ type Props={
 
 function SetPiece({index,name,selected,date,slot,onReady}:{index:number;name:string;selected:number;date:string;slot:string;onReady?:(i:number)=>void}){
   const mobile=useThree(s=>s.size.width<760)
-  const dark=name==='football'||name==='venues'||name==='stadium',outdoor=dark||name==='cricket'||name==='wash-cafe',product=index===0||index===8||index===9
-  const file=dark?'qwantani_dusk_1_puresky':outdoor?'evening_field':product?'studio_small_08':'stadium_exterior'
-  const env=useEnvironment({files:'/assets/'+file+'.hdr'})
+  const env=useEnvironment({files:'/assets/studio_small_08.hdr'})
   useLayoutEffect(()=>{markScene(sceneKey(index,name),'CPU_READY');onReady?.(index)},[index,name,onReady])
-  return <group name={'stage-'+index} visible={false} userData={{env,name,index,gpuReady:false,exposure:outdoor?.88:product?1.08:.96,ambient:dark?.13:outdoor?.72:product?.75:.35}}>
-    {outdoor&&<Sky map={env} evening={dark}/>}
-    {product&&<>
-      <ambientLight intensity={.5}/>
-      <directionalLight position={[5,10,7]} color="#ffe6c4" intensity={2.5}/>
-      <directionalLight position={[-5,2,4]} color="#ffc096" intensity={1.5}/>
-      <directionalLight position={[2,3,-5]} color="#abcaff" intensity={2.8}/>
-    </>}
+  return <group name={'stage-'+index} visible={false} userData={{env,name,index,gpuReady:false,exposure:1.08,ambient:.75}}>
+    <ambientLight intensity={.5}/>
+    <directionalLight position={[5,10,7]} color="#ffe6c4" intensity={2.5}/>
+    <directionalLight position={[-5,2,4]} color="#ffc096" intensity={1.5}/>
+    <directionalLight position={[2,3,-5]} color="#abcaff" intensity={2.8}/>
     {index===0?<group position={mobile?[.31,1.91,0]:[2.55,.16,0]} scale={mobile?.6:.9}>
       <Product date={date} slot={slot} selected={selected}/>
       <group position={[-.6,0,-1.25]} rotation={[0,0,-.35]}>
         {[1,1.16].map(v=><mesh key={v} scale={[v*2.75,v*1.8,1]}><ringGeometry args={[.998,1,160]}/><meshBasicMaterial color="#d18c53" transparent opacity={.26} side={T.DoubleSide}/></mesh>)}
       </group>
-    </group>:product?<BookingScene confirm={index===9} selected={selected} date={date} slot={slot}/>:
-      ['training','stadium','wash-cafe'].includes(name)?<VenueVisit name={name}/>:name==='football'?<Pitch/>:<Venue name={name}/>}
+    </group>:<BookingScene confirm={index===9} selected={selected} date={date} slot={slot}/>}
   </group>
 }
 const CachedSetPiece=memo(SetPiece)
