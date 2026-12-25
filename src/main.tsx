@@ -73,6 +73,7 @@ function App() {
   const fitnessRef=useRef<FootballSequenceHandle>(null)
   const salonRef=useRef<FootballSequenceHandle>(null)
   const carwashRef=useRef<FootballSequenceHandle>(null)
+  const venuesRef=useRef<FootballSequenceHandle>(null)
   const handleFootballSync=useCallback((opacity:number,frameProgress:number)=>{
     footballRef.current?.sync(opacity,frameProgress)
   },[])
@@ -90,6 +91,9 @@ function App() {
   },[])
   const handleCarwashSync=useCallback((opacity:number,frameProgress:number)=>{
     carwashRef.current?.sync(opacity,frameProgress)
+  },[])
+  const handleVenuesSync=useCallback((opacity:number,frameProgress:number)=>{
+    venuesRef.current?.sync(opacity,frameProgress)
   },[])
   useEffect(()=>{
     const media=matchMedia('(prefers-reduced-motion: reduce)')
@@ -118,7 +122,7 @@ function App() {
     <div className="backdrop" aria-hidden="true" />
     <div className="canvas-layer" aria-hidden="true">
       <SceneBoundary onError={handleFallback}>
-        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} onBadmintonSync={handleBadmintonSync} onCricketSync={handleCricketSync} onFitnessSync={handleFitnessSync} onSalonSync={handleSalonSync} onCarwashSync={handleCarwashSync} />
+        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} onBadmintonSync={handleBadmintonSync} onCricketSync={handleCricketSync} onFitnessSync={handleFitnessSync} onSalonSync={handleSalonSync} onCarwashSync={handleCarwashSync} onVenuesSync={handleVenuesSync} />
       </SceneBoundary>
       <FootballSequenceLayer ref={footballRef} reducedMotion={reduced} />
       <FootballSequenceLayer
@@ -175,6 +179,17 @@ function App() {
         zIndex={7}
         layerClassName="carwash-seq-layer"
         primeDelayMs={1400}
+      />
+      <FootballSequenceLayer
+        ref={venuesRef}
+        reducedMotion={reduced}
+        manifestUrl="/assets/venues-sequence/manifest.json"
+        initialPosterUrl="/assets/venues-sequence/desktop/frame-001.webp?v=1d696078"
+        statsKey="__PYS_VENUES_SEQ__"
+        mobileFocalX={0.5}
+        zIndex={8}
+        layerClassName="venues-seq-layer"
+        primeDelayMs={1650}
       />
     </div>
     {sceneError&&<div className="scene-error" role="status">3D scene unavailable — please enable hardware acceleration.</div>}

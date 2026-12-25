@@ -23,7 +23,7 @@ interface FootballSequenceLayerProps {
   reducedMotion: boolean
   manifestUrl?: string
   initialPosterUrl?: string
-  statsKey?: '__PYS_FOOTBALL_SEQ__' | '__PYS_BADMINTON_SEQ__' | '__PYS_CRICKET_SEQ__' | '__PYS_FITNESS_SEQ__' | '__PYS_SALON_SEQ__' | '__PYS_CARWASH_SEQ__'
+  statsKey?: '__PYS_FOOTBALL_SEQ__' | '__PYS_BADMINTON_SEQ__' | '__PYS_CRICKET_SEQ__' | '__PYS_FITNESS_SEQ__' | '__PYS_SALON_SEQ__' | '__PYS_CARWASH_SEQ__' | '__PYS_VENUES_SEQ__'
   mobileFocalX?: number
   zIndex?: number
   layerClassName?: string
