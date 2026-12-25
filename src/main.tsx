@@ -75,29 +75,29 @@ function App() {
   const carwashRef=useRef<FootballSequenceHandle>(null)
   const venuesRef=useRef<FootballSequenceHandle>(null)
   const experienceRef=useRef<FootballSequenceHandle>(null)
-  const handleFootballSync=useCallback((opacity:number,frameProgress:number)=>{
-    footballRef.current?.sync(opacity,frameProgress)
+  const handleFootballSync=useCallback((opacity:number,frameProgress:number,keepWarm=true)=>{
+    footballRef.current?.sync(opacity,frameProgress,keepWarm)
   },[])
-  const handleBadmintonSync=useCallback((opacity:number,frameProgress:number)=>{
-    badmintonRef.current?.sync(opacity,frameProgress)
+  const handleBadmintonSync=useCallback((opacity:number,frameProgress:number,keepWarm=true)=>{
+    badmintonRef.current?.sync(opacity,frameProgress,keepWarm)
   },[])
-  const handleCricketSync=useCallback((opacity:number,frameProgress:number)=>{
-    cricketRef.current?.sync(opacity,frameProgress)
+  const handleCricketSync=useCallback((opacity:number,frameProgress:number,keepWarm=true)=>{
+    cricketRef.current?.sync(opacity,frameProgress,keepWarm)
   },[])
-  const handleFitnessSync=useCallback((opacity:number,frameProgress:number)=>{
-    fitnessRef.current?.sync(opacity,frameProgress)
+  const handleFitnessSync=useCallback((opacity:number,frameProgress:number,keepWarm=true)=>{
+    fitnessRef.current?.sync(opacity,frameProgress,keepWarm)
   },[])
-  const handleSalonSync=useCallback((opacity:number,frameProgress:number)=>{
-    salonRef.current?.sync(opacity,frameProgress)
+  const handleSalonSync=useCallback((opacity:number,frameProgress:number,keepWarm=true)=>{
+    salonRef.current?.sync(opacity,frameProgress,keepWarm)
   },[])
-  const handleCarwashSync=useCallback((opacity:number,frameProgress:number)=>{
-    carwashRef.current?.sync(opacity,frameProgress)
+  const handleCarwashSync=useCallback((opacity:number,frameProgress:number,keepWarm=true)=>{
+    carwashRef.current?.sync(opacity,frameProgress,keepWarm)
   },[])
-  const handleVenuesSync=useCallback((opacity:number,frameProgress:number)=>{
-    venuesRef.current?.sync(opacity,frameProgress)
+  const handleVenuesSync=useCallback((opacity:number,frameProgress:number,keepWarm=true)=>{
+    venuesRef.current?.sync(opacity,frameProgress,keepWarm)
   },[])
-  const handleExperienceSync=useCallback((opacity:number,frameProgress:number)=>{
-    experienceRef.current?.sync(opacity,frameProgress)
+  const handleExperienceSync=useCallback((opacity:number,frameProgress:number,keepWarm=true)=>{
+    experienceRef.current?.sync(opacity,frameProgress,keepWarm)
   },[])
   useEffect(()=>{
     const media=matchMedia('(prefers-reduced-motion: reduce)')

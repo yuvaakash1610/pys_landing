@@ -701,6 +701,75 @@ html.features-transition-out body{animation:landingFade .52s cubic-bezier(.76,0,
   .about-ecosystem-grid .about-eco-card:nth-child(7){grid-column:20 / span 5;grid-row:2}
 }
 
+/* Unified responsive header & mobile/tablet drawer menu across landing, features, and about pages. */
+.nav-actions{display:flex;align-items:center;gap:12px}
+.nav-toggle{display:none;position:relative;width:44px;height:44px;padding:0;border:1px solid rgba(81,61,45,.2);border-radius:12px;background:rgba(255,253,249,.9);cursor:pointer;align-items:center;justify-content:center;flex-direction:column;gap:5px;transition:border-color .25s,background .25s,transform .2s}
+.nav-toggle:hover,.nav-toggle.is-open{border-color:#e86632;background:#fff}
+.nav-toggle span{display:block;width:20px;height:2px;border-radius:2px;background:#201b18;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s}
+.nav-toggle.is-open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.nav-toggle.is-open span:nth-child(2){opacity:0}
+.nav-toggle.is-open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+.mobile-nav-backdrop{position:fixed;inset:0;z-index:48;background:rgba(24,18,14,.32);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.mobile-nav-drawer{position:fixed;top:72px;left:14px;right:14px;z-index:49;padding:18px;border:1px solid rgba(81,61,45,.14);border-radius:20px;background:rgba(255,253,249,.98);box-shadow:0 24px 60px rgba(42,28,18,.2);transform:translateY(-14px) scale(.98);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .22s ease}
+.mobile-nav-drawer.is-open{transform:translateY(0) scale(1);opacity:1;pointer-events:auto}
+.mobile-nav-drawer nav{display:grid;gap:4px}
+.mobile-nav-drawer nav a{display:flex;align-items:center;justify-content:space-between;padding:15px 14px;border-radius:12px;color:#352c25;font-size:16px;font-weight:700;text-decoration:none;transition:background .2s,color .2s}
+.mobile-nav-drawer nav a:hover,.mobile-nav-drawer nav a.is-current{background:#f7efe7;color:#d45d2b}
+.mobile-nav-drawer nav a i{font-style:normal;font-size:15px;opacity:.7}
+.mobile-nav-cta{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:14px 18px;border-radius:999px;background:#e86632;color:#fff;font-size:15px;font-weight:800;text-decoration:none;box-shadow:0 12px 26px rgba(232,102,50,.28)}
+.mobile-nav-cta:active{transform:scale(.98)}
+
+.site-header.menu-open,.features-nav.menu-open,.about-nav.menu-open{background:rgba(250,247,243,.97)!important;z-index:50!important}
+
+@media(max-width:860px){
+  .site-header,.features-nav,.about-nav{height:68px!important;padding:0 clamp(16px,4vw,24px)!important;z-index:50}
+  .site-header nav,.features-nav nav,.about-nav nav{display:none!important}
+  .site-header .header-cta,.features-nav .features-back,.about-nav .features-back{display:none!important}
+  .nav-toggle{display:inline-flex}
+  .mobile-nav-drawer{top:76px}
+}
+@media(min-width:861px){
+  .mobile-nav-drawer,.mobile-nav-backdrop{display:none!important}
+}
+@media(max-width:900px) and (min-width:561px){
+  .about-ecosystem-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .about-ecosystem-grid .about-eco-card:nth-child(n){grid-column:auto;grid-row:auto;min-height:250px}
+  .about-ecosystem-grid .about-eco-card:nth-child(7){grid-column:1 / -1}
+}
+@media(max-width:560px){
+  .brand,.features-brand{font-size:18px}
+  .about-ecosystem-grid .about-eco-card:nth-child(n){grid-column:auto;grid-row:auto;min-height:220px}
+  .chapter-copy,.hero-copy{max-width:min(100%,440px)}
+  .about-section-heading h2,.about-story h2,.about-final h2,.feature-detail h2{font-size:clamp(38px,10.5vw,56px)}
+}
+@media(max-width:420px){
+  .hero-actions,.chapter-actions{flex-wrap:wrap;gap:10px}
+  .mobile-nav-drawer{left:10px;right:10px}
+}
+
+/* Edge-to-edge fit & zero horizontal clipping on every screen size (320px–2560px+). */
+html,body,#root{width:100%;max-width:100%;overflow-x:clip;margin:0;padding:0;min-width:0}
+.app{width:100%;max-width:100%;overflow-x:clip}
+@media(max-width:759px){
+  :root{--edge:clamp(16px,5vw,24px)}
+  .intro{width:100%;max-width:100%;overflow-x:clip}
+  .hero-copy{left:var(--edge)!important;right:var(--edge)!important;width:auto!important;max-width:none!important}
+  .hero-copy p,.chapter-copy>p{max-width:100%!important;overflow-wrap:break-word}
+  .chapter-copy{width:100%!important;max-width:100%!important}
+  .category-rail{left:var(--edge)!important;right:var(--edge)!important;width:auto!important}
+  .rail-item{min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:480px){
+  .intro{min-height:780px}
+  .rail-items{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px 0!important}
+  .rail-item{font-size:13px!important;padding:7px 8px!important;white-space:normal!important;border-right:1px solid rgba(112,86,65,.18)!important}
+  .rail-item:nth-child(odd){padding-left:0!important}
+  .rail-item:nth-child(even){border-right:0!important;padding-left:12px!important}
+  .dates{flex-wrap:wrap!important}
+  .dates button{min-width:calc(25% - 6px)}
+}
+
 /* Mission principles: larger, evenly weighted editorial cards. */
 .about-mission{padding-top:34px;padding-bottom:clamp(110px,13vw,180px);background:#fffdf9}
 .mission-grid{gap:22px;margin-top:64px}

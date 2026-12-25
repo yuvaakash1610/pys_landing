@@ -64,6 +64,8 @@ export class FrameLoader {
   private queue: QueueTask[] = []
   private queuedSet = new Set<number>()
   private disposed = false
+  private paused = false
+  private deferSort = false
 
   constructor(options: LoaderOptions) {
     this.urls = options.urls
@@ -89,6 +91,12 @@ export class FrameLoader {
     this.pump()
   }
 
+  setPaused(paused: boolean) {
+    if (this.paused === paused) return
+    this.paused = paused
+    if (!paused) this.pump()
+  }
+
   /**
    * Queues a frame index with a priority (lower number = fetched/decoded sooner).
    */
@@ -102,34 +110,44 @@ export class FrameLoader {
       const existing = this.queue.find((t) => t.index === index)
       if (existing && priority < existing.priority) {
         existing.priority = priority
-        this.queue.sort((a, b) => a.priority - b.priority)
+        if (!this.deferSort) this.queue.sort((a, b) => a.priority - b.priority)
       }
       return
     }
 
     this.queue.push({ index, priority })
     this.queuedSet.add(index)
-    this.queue.sort((a, b) => a.priority - b.priority)
-    this.pump()
+    if (!this.deferSort) {
+      this.queue.sort((a, b) => a.priority - b.priority)
+      this.pump()
+    }
   }
 
   /**
    * Predictively prioritizes a window around `centerIndex` weighted toward scroll direction.
+   * Sorts the queue ONCE instead of once per enqueued index.
    */
   prioritizeWindow(centerIndex: number, direction: 1 | -1, forwardRadius = 14, backwardRadius = 8) {
     if (this.disposed) return
     const last = this.urls.length - 1
-    // Always protect first frame, final frame, and exact current frame
-    this.enqueue(centerIndex, 0)
-    this.enqueue(0, 1)
-    this.enqueue(last, 2)
+    this.deferSort = true
+    try {
+      // Always protect first frame, final frame, and exact current frame
+      this.enqueue(centerIndex, 0)
+      this.enqueue(0, 1)
+      this.enqueue(last, 2)
 
-    for (let d = 1; d <= forwardRadius; d++) {
-      this.enqueue(centerIndex + d * direction, 10 + d)
+      for (let d = 1; d <= forwardRadius; d++) {
+        this.enqueue(centerIndex + d * direction, 10 + d)
+      }
+      for (let d = 1; d <= backwardRadius; d++) {
+        this.enqueue(centerIndex - d * direction, 30 + d * 2)
+      }
+    } finally {
+      this.deferSort = false
     }
-    for (let d = 1; d <= backwardRadius; d++) {
-      this.enqueue(centerIndex - d * direction, 30 + d * 2)
-    }
+    this.queue.sort((a, b) => a.priority - b.priority)
+    this.pump()
   }
 
   /**
@@ -137,13 +155,20 @@ export class FrameLoader {
    */
   enqueueRemaining() {
     if (this.disposed) return
-    for (let i = 0; i < this.urls.length; i++) {
-      this.enqueue(i, 100 + i)
+    this.deferSort = true
+    try {
+      for (let i = 0; i < this.urls.length; i++) {
+        this.enqueue(i, 100 + i)
+      }
+    } finally {
+      this.deferSort = false
     }
+    this.queue.sort((a, b) => a.priority - b.priority)
+    this.pump()
   }
 
   private pump() {
-    while (!this.disposed && this.inflight.size < this.concurrency && this.queue.length > 0) {
+    while (!this.disposed && !this.paused && this.inflight.size < this.concurrency && this.queue.length > 0) {
       const task = this.queue.shift()!
       this.queuedSet.delete(task.index)
       if (this.cache.has(task.index) || this.inflight.has(task.index)) continue

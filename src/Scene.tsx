@@ -28,14 +28,14 @@ type Props={
   slot:string;
   fallback:()=>void;
   onStageLoading?:(loading:boolean)=>void;
-  onFootballSync?:(opacity:number,frameProgress:number)=>void;
-  onBadmintonSync?:(opacity:number,frameProgress:number)=>void;
-  onCricketSync?:(opacity:number,frameProgress:number)=>void;
-  onFitnessSync?:(opacity:number,frameProgress:number)=>void;
-  onSalonSync?:(opacity:number,frameProgress:number)=>void;
-  onCarwashSync?:(opacity:number,frameProgress:number)=>void;
-  onVenuesSync?:(opacity:number,frameProgress:number)=>void;
-  onExperienceSync?:(opacity:number,frameProgress:number)=>void
+  onFootballSync?:(opacity:number,frameProgress:number,keepWarm?:boolean)=>void;
+  onBadmintonSync?:(opacity:number,frameProgress:number,keepWarm?:boolean)=>void;
+  onCricketSync?:(opacity:number,frameProgress:number,keepWarm?:boolean)=>void;
+  onFitnessSync?:(opacity:number,frameProgress:number,keepWarm?:boolean)=>void;
+  onSalonSync?:(opacity:number,frameProgress:number,keepWarm?:boolean)=>void;
+  onCarwashSync?:(opacity:number,frameProgress:number,keepWarm?:boolean)=>void;
+  onVenuesSync?:(opacity:number,frameProgress:number,keepWarm?:boolean)=>void;
+  onExperienceSync?:(opacity:number,frameProgress:number,keepWarm?:boolean)=>void
 }
 
 function SetPiece({index,name,selected,date,slot,onReady}:{index:number;name:string;selected:number;date:string;slot:string;onReady?:(i:number)=>void}){
@@ -297,14 +297,14 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
       experienceOpacity=p>=9.92?1:smoother((p-9.08)/0.84)
     }
 
-    onFootballSync?.(footballOpacity,footballFrameProgress)
-    onBadmintonSync?.(badmintonOpacity,badmintonFrameProgress)
-    onCricketSync?.(cricketOpacity,cricketFrameProgress)
-    onFitnessSync?.(fitnessOpacity,fitnessFrameProgress)
-    onSalonSync?.(salonOpacity,salonFrameProgress)
-    onCarwashSync?.(carwashOpacity,carwashFrameProgress)
-    onVenuesSync?.(venuesOpacity,venuesFrameProgress)
-    onExperienceSync?.(experienceOpacity,experienceFrameProgress)
+    onFootballSync?.(footballOpacity,footballFrameProgress,Math.abs(p-1)<=1.55)
+    onBadmintonSync?.(badmintonOpacity,badmintonFrameProgress,Math.abs(p-2)<=1.55)
+    onCricketSync?.(cricketOpacity,cricketFrameProgress,Math.abs(p-3)<=1.55)
+    onFitnessSync?.(fitnessOpacity,fitnessFrameProgress,Math.abs(p-4)<=1.55)
+    onSalonSync?.(salonOpacity,salonFrameProgress,Math.abs(p-5)<=1.55)
+    onCarwashSync?.(carwashOpacity,carwashFrameProgress,Math.abs(p-6)<=1.55)
+    onVenuesSync?.(venuesOpacity,venuesFrameProgress,Math.abs(p-7)<=1.55)
+    onExperienceSync?.(experienceOpacity,experienceFrameProgress,Math.abs(p-10)<=1.55)
 
     // When any 2D sequence completely covers the viewport, skip WebGL rendering (zero wasted GPU work)
     if(footballOpacity>=0.998||badmintonOpacity>=0.998||cricketOpacity>=0.998||fitnessOpacity>=0.998||salonOpacity>=0.998||carwashOpacity>=0.998||venuesOpacity>=0.998||experienceOpacity>=0.998){

@@ -14,7 +14,7 @@ import type { CoverRect, DeviceSignals, FootballSequenceManifest, SequenceStats,
 
 export interface FootballSequenceHandle {
   /** Called synchronously from Scene.tsx's master useFrame loop — zero duplicate rAF loops! */
-  sync: (opacity: number, frameProgress: number) => void
+  sync: (opacity: number, frameProgress: number, keepWarm?: boolean) => void
   /** Starts predictive asset fetching early before the transition begins */
   prime: () => void
 }
@@ -79,15 +79,15 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
     const [posterUrl, setPosterUrl] = useState(initialPosterUrl)
 
     const engineRef = useRef<{
-      sync: (opacity: number, frameProgress: number) => void
+      sync: (opacity: number, frameProgress: number, keepWarm?: boolean) => void
       prime: () => void
     } | null>(null)
 
     useImperativeHandle(
       ref,
       () => ({
-        sync: (opacity: number, frameProgress: number) => {
-          engineRef.current?.sync(opacity, frameProgress)
+        sync: (opacity: number, frameProgress: number, keepWarm = true) => {
+          engineRef.current?.sync(opacity, frameProgress, keepWarm)
         },
         prime: () => {
           engineRef.current?.prime()
@@ -123,6 +123,10 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
       let lastDrawMs = 0
       let hasRevealedCanvas = false
       let startedPreload = false
+      let enqueuedAll = false
+      let activeBudgetBytes = 112 * 1024 * 1024
+      let baseConcurrency = 5
+      let currentMode: 'active' | 'warm' | 'cool' = 'warm'
       const diagnosticsEnabled = Boolean(
         (window as Window & { __PYS_ENABLE_DIAGNOSTICS__?: boolean }).__PYS_ENABLE_DIAGNOSTICS__
       )
@@ -211,52 +215,89 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
 
           const focalX = window.innerWidth < 760 ? mobileFocalX : 0.5
           activeRect = computeCoverRect(srcW, srcH, canvasW, canvasH, focalX, 0.5)
-          cache = new DecodedFrameCache(selectMemoryBudgetBytes(signals))
+          activeBudgetBytes = selectMemoryBudgetBytes(signals)
+          baseConcurrency = selectConcurrency(signals)
+          cache = new DecodedFrameCache(currentMode === 'active' ? activeBudgetBytes : Math.round(activeBudgetBytes * 0.45))
           loader = new FrameLoader({
             urls: variant.frames,
             width: variant.width,
             height: variant.height,
             cache,
-            concurrency: selectConcurrency(signals),
+            concurrency: currentMode === 'active' ? baseConcurrency : Math.min(2, baseConcurrency),
             blobBudgetBytes: Math.min(
-              16 * 1024 * 1024,
-              Math.max(4 * 1024 * 1024, selectMemoryBudgetBytes(signals) * 0.18)
+              14 * 1024 * 1024,
+              Math.max(4 * 1024 * 1024, activeBudgetBytes * 0.16)
             ),
             onFrameDecoded: (decodedIdx) => {
               if (disposed) return
-              if (decodedIdx === lastRequested || !hasRevealedCanvas) {
+              if (currentMode === 'active' && (decodedIdx === lastRequested || !hasRevealedCanvas)) {
                 drawFrameIndex(lastRequested)
+              } else if (!hasRevealedCanvas && decodedIdx === 0) {
+                drawFrameIndex(0)
               }
               publishStats()
             }
           })
 
+          loader.setPaused(currentMode === 'cool')
           // Prioritize exact first frame, final frame, and initial consecutive window
-          loader.prioritizeWindow(lastRequested, lastDirection, 14, 4)
+          loader.prioritizeWindow(lastRequested, lastDirection, currentMode === 'active' ? 14 : 10, 4)
 
-          const ric = (
-            window as Window & {
-              requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
-            }
-          ).requestIdleCallback
-          if (typeof ric === 'function') {
-            ric(
-              () => {
+          if (currentMode === 'active' && !enqueuedAll) {
+            enqueuedAll = true
+            const ric = (
+              window as Window & {
+                requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+              }
+            ).requestIdleCallback
+            if (typeof ric === 'function') {
+              ric(
+                () => {
+                  if (!disposed) loader?.enqueueRemaining()
+                },
+                { timeout: 500 }
+              )
+            } else {
+              window.setTimeout(() => {
                 if (!disposed) loader?.enqueueRemaining()
-              },
-              { timeout: 600 }
-            )
-          } else {
-            window.setTimeout(() => {
-              if (!disposed) loader?.enqueueRemaining()
-            }, 120)
+              }, 100)
+            }
           }
         } catch {
           // Static first-frame poster stays visible on network failure
         }
       }
 
-      const sync = (opacity: number, frameProgress: number) => {
+      const applyMode = (nextMode: 'active' | 'warm' | 'cool') => {
+        if (nextMode === currentMode) return
+        currentMode = nextMode
+        if (!cache || !loader) return
+        if (nextMode === 'active') {
+          cache.setBudget(activeBudgetBytes)
+          loader.setConcurrency(baseConcurrency)
+          loader.setPaused(false)
+          loader.prioritizeWindow(lastRequested, lastDirection, 16, 8)
+          if (!enqueuedAll) {
+            enqueuedAll = true
+            loader.enqueueRemaining()
+          }
+        } else if (nextMode === 'warm') {
+          cache.setBudget(Math.round(activeBudgetBytes * 0.45))
+          loader.setConcurrency(Math.min(2, baseConcurrency))
+          loader.setPaused(false)
+          loader.prioritizeWindow(lastRequested, lastDirection, 10, 4)
+        } else {
+          // Pause background fetches & release decoded GPU bitmaps (compressed blobs stay cached!)
+          loader.setPaused(true)
+          if (manifest) {
+            cache.setPinned([0, manifest.frameCount - 1, lastRequested])
+          }
+          cache.setBudget(12 * 1024 * 1024)
+        }
+        publishStats()
+      }
+
+      const sync = (opacity: number, frameProgress: number, keepWarm = true) => {
         const clampedOp = opacity <= 0.002 ? 0 : opacity >= 0.998 ? 1 : opacity
         if (Math.abs(clampedOp - lastOpacity) > 0.001) {
           lastOpacity = clampedOp
@@ -264,7 +305,10 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
           layer.style.visibility = clampedOp > 0 ? 'visible' : 'hidden'
         }
 
-        if (clampedOp > 0 && !startedPreload) {
+        const nextMode: 'active' | 'warm' | 'cool' = clampedOp > 0 ? 'active' : keepWarm ? 'warm' : 'cool'
+        applyMode(nextMode)
+
+        if ((clampedOp > 0 || keepWarm) && !startedPreload) {
           void startLoading()
         }
 
@@ -304,15 +348,11 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
         }
       }
 
-      // Prime frame 001 early so it's decoded before the scene fade begins
-      const primeTimer = window.setTimeout(() => {
-        if (!disposed) void startLoading()
-      }, primeDelayMs)
-
+      // Note: loading is now proximity-driven from Scene.tsx's master progress via sync(..., keepWarm).
+      // Only frame-001 poster is fetched lazily; zero competing 40-thread decode storm on initial load.
       return () => {
         disposed = true
         engineRef.current = null
-        window.clearTimeout(primeTimer)
         if (resizeRaf !== null) cancelAnimationFrame(resizeRaf)
         ro.disconnect()
         loader?.dispose()
