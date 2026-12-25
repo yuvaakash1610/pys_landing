@@ -703,3 +703,45 @@ html.features-transition-out body{animation:landingFade .52s cubic-bezier(.76,0,
 @media(max-width:560px){.mission-grid article{min-height:230px;padding:22px}.mission-grid h3{font-size:30px;margin-top:38px}.mission-grid p{font-size:15px}}
 
 .footer-socials a svg{width:25px;height:25px;display:block}.footer-socials a{transition:transform .25s,background .25s,color .25s}.footer-socials a:hover{transform:translateY(-4px);background:#e86632;color:#fff}.site-footer nav a,.footer-address-link,.footer-contact a{transition:color .2s;text-decoration:none}.footer-address-link{color:inherit}.footer-contact a{color:inherit}.footer-contact a:hover,.footer-address-link:hover{color:#ff9b73}.footer-contact p{align-items:flex-start}.footer-contact p>b{flex:0 0 auto}
+
+/* === Football cinematic image-sequence layer (inside master .canvas-layer) === */
+.football-seq-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+  background: #0d1621;
+  will-change: opacity;
+}
+.football-seq-poster,
+.football-seq-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.football-seq-poster {
+  object-fit: cover;
+  object-position: center center;
+  z-index: 0;
+}
+@media (max-width: 759px) {
+  .football-seq-poster {
+    object-position: 66% center;
+  }
+}
+.football-seq-poster.is-hidden {
+  visibility: hidden;
+}
+.football-seq-canvas {
+  z-index: 1;
+  opacity: 0;
+}
+.football-seq-canvas.is-ready {
+  opacity: 1;
+}

@@ -14,6 +14,7 @@ import {Features} from './Features'
 import {About} from './About'
 import {SiteFooter} from './SiteFooter'
 import {SiteNav} from './SiteNav'
+import {FootballSequenceLayer, type FootballSequenceHandle} from './football/FootballSequenceLayer'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -66,6 +67,10 @@ function App() {
   const handleFallback=useCallback(()=>setSceneError(true),[])
   const offsets=useRef<number[]>([])
   const dateLabel=dates.find(d=>d.key===date)?.label || date
+  const footballRef=useRef<FootballSequenceHandle>(null)
+  const handleFootballSync=useCallback((opacity:number,frameProgress:number)=>{
+    footballRef.current?.sync(opacity,frameProgress)
+  },[])
   useEffect(()=>{
     const media=matchMedia('(prefers-reduced-motion: reduce)')
     const measure=()=>{
@@ -93,8 +98,9 @@ function App() {
     <div className="backdrop" aria-hidden="true" />
     <div className="canvas-layer" aria-hidden="true">
       <SceneBoundary onError={handleFallback}>
-        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} />
+        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} />
       </SceneBoundary>
+      <FootballSequenceLayer ref={footballRef} reducedMotion={reduced} />
     </div>
     {sceneError&&<div className="scene-error" role="status">3D scene unavailable — please enable hardware acceleration.</div>}
     <div className="scrim" aria-hidden="true"/>

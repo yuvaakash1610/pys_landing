@@ -23,7 +23,16 @@ export type Motion={
   target:number;current:number;visible:boolean;reduced:boolean;mobile:boolean;
   invalidate?:()=>void
 }
-type Props={motion:React.RefObject<Motion>;chapter:number;selected:number;date:string;slot:string;fallback:()=>void;onStageLoading?:(loading:boolean)=>void}
+type Props={
+  motion:React.RefObject<Motion>;
+  chapter:number;
+  selected:number;
+  date:string;
+  slot:string;
+  fallback:()=>void;
+  onStageLoading?:(loading:boolean)=>void;
+  onFootballSync?:(opacity:number,frameProgress:number)=>void
+}
 
 function SetPiece({index,name,selected,date,slot,onReady}:{index:number;name:string;selected:number;date:string;slot:string;onReady?:(i:number)=>void}){
   const mobile=useThree(s=>s.size.width<760)
@@ -66,7 +75,7 @@ function createBlend(){
   const geo=new T.PlaneGeometry(2,2);quad.add(new T.Mesh(geo,mat))
   return {rt,warmup,quad,cam,mat,dispose:()=>{rt.dispose();warmup.dispose();geo.dispose();mat.dispose()}}
 }
-function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initialQuality}:Props&{initialQuality:QualityProfile}){
+function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFootballSync,initialQuality}:Props&{initialQuality:QualityProfile}){
   const {camera,scene,gl,invalidate,size,setDpr}=useThree()
   const gpuProbe=useMemo(()=>{
     if(typeof window==='undefined')return null
@@ -100,8 +109,10 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     visited.current.add(prewarmTarget)
   }
   const mountedStages=useMemo(()=>{
+    // Skip mounting the heavy real-time 3D football stage (1) since Football uses the photorealistic 2D sequence
     const stages=new Set<number>([chapter,Math.max(0,chapter-1),Math.min(10,chapter+1)])
     if(prewarmTarget!==null)stages.add(prewarmTarget)
+    stages.delete(1)
     return stages
   },[chapter,prewarmTarget])
   const onStageReady=useMemo(()=>()=>invalidate(),[invalidate])
@@ -117,6 +128,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
   // prime the next scene. Prioritize the actual destination immediately, while
   // keeping the request deduplicated by the shared loader caches.
   useEffect(()=>{
+    if(chapter===1)return
     const key=sceneKey(chapter,names[chapter])
     if(sceneStatus(key)==='NOT_REQUESTED')markScene(key,'ASSET_FETCHING')
     primeSceneAssets(chapter,selected,gl)
@@ -125,18 +137,15 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
   // Queue the nearest stage in the same loader cache used by the mounted scene.
   useEffect(()=>{
     if(readyChapter!==chapter)return
-    const next=Math.min(10,chapter+1)
-    if(chapter>=10||visited.current.has(next))return
+    const next=chapter===0?2:Math.min(10,chapter+1)
+    if(chapter>=10||next===1||visited.current.has(next))return
     const timer=setTimeout(()=>{
       if(document.hidden)return
       const key=sceneKey(next,names[next])
       if(sceneStatus(key)==='NOT_REQUESTED')markScene(key,'ASSET_FETCHING')
       primeSceneAssets(next,selected,gl)
       markScene(key,'ASSET_DECODING')
-    // The hero is the only transition where the destination is known from the
-    // initial frame. Start football's network/CPU preparation while the phone
-    // remains visible, without changing scheduling for later chapters.
-    },chapter===0?80:chapter===1||chapter===2?140:300)
+    },chapter===0?160:chapter===2?160:300)
     return ()=>clearTimeout(timer)
   },[chapter,selected,readyChapter])
   // Track scroll activity without intercepting native scrolling.
@@ -233,9 +242,62 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     const m=motion.current,p=scene.userData.progress??0
     if(!m.visible)return
     const index=Math.floor(p),fraction=p-index
-    // Smooth symmetrical crossfade (0% → 100%) between consecutive 3D scenes
-    // Zero velocity and acceleration at both ends keeps the fade seamless
-    // when a chapter boundary is crossed forward or in reverse.
+    // Original quintic smootherstep curve (exact zero velocity & acceleration at both ends)
+    const smoother=(t:number)=>{const c=clamp(t);return c*c*c*(c*(c*6-15)+10)}
+
+    // Football image sequence replaces stage 1 directly inside the master timeline:
+    //   - intro (0) → football (1): fades in over intro using the original smootherstep curve
+    //   - football (1) → badminton (2): fades out over badminton on exact final frame 096
+    let footballOpacity=0
+    const footballFrameProgress=clamp((p-0.25)/1.35,0,1)
+    if(p>0.08&&p<1){
+      footballOpacity=smoother((p-0.08)/0.84)
+    }else if(p>=1&&p<1.92){
+      footballOpacity=p<=1.08?1:1-smoother((p-1.08)/0.84)
+    }
+    onFootballSync?.(footballOpacity,footballFrameProgress)
+
+    // When Football is completely opaque, skip all WebGL rendering (zero wasted GPU work)
+    if(footballOpacity>=0.998){
+      if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,stage:1,
+        incoming:null,blend:0,view:'football',footballOpacity,footballFrameProgress,quality:qualityTier}})
+      return
+    }
+
+    // During intro → football fade, keep rendering intro as the WebGL base underneath
+    if(p>0&&p<1&&footballOpacity>0){
+      const introObj=scene.children.find(o=>o.name==='stage-0')
+      if(introObj){
+        const {name,env,index:stageIndex,ambient,exposure}=introObj.userData
+        scene.fog=null;scene.environment=env;scene.environmentIntensity=ambient;gl.toneMappingExposure=exposure
+        applyCameraPose(camera as T.PerspectiveCamera,name,clamp(p-stageIndex+0.5,0,1),size.width)
+        gl.info.reset();gl.setRenderTarget(null);gl.autoClear=true
+        introObj.visible=true;gl.render(scene,camera);introObj.visible=false
+        if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,stage:0,
+          incoming:1,blend:footballOpacity,view:footballOpacity>=0.5?'football':'intro',footballOpacity,footballFrameProgress,quality:qualityTier}})
+      }
+      return
+    }
+
+    // During football → badminton fade, keep rendering badminton as the WebGL base underneath
+    if(p>=1&&p<2&&footballOpacity>0){
+      const badmObj=scene.children.find(o=>o.name==='stage-2')
+      if(badmObj){
+        const {name,env,index:stageIndex,ambient,exposure}=badmObj.userData
+        scene.fog=null;scene.environment=env;scene.environmentIntensity=ambient;gl.toneMappingExposure=exposure
+        applyCameraPose(camera as T.PerspectiveCamera,name,clamp(p-stageIndex+0.5,0,1),size.width)
+        gl.info.reset();gl.setRenderTarget(null);gl.autoClear=true
+        badmObj.visible=true;gl.render(scene,camera);badmObj.visible=false
+        if(badmObj.userData.index===chapter&&readyChapter!==chapter)queueMicrotask(()=>setReadyChapter(chapter))
+        if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,stage:2,
+          incoming:null,blend:1-footballOpacity,view:footballOpacity>=0.5?'football':'badminton',footballOpacity,footballFrameProgress,quality:qualityTier}})
+      }else{
+        invalidate()
+      }
+      return
+    }
+
+    // Smooth symmetrical crossfade (0% → 100%) between all other consecutive 3D scenes
     const fadeT=clamp((fraction-.08)/.84)
     const k=fadeT*fadeT*fadeT*(fadeT*(fadeT*6-15)+10)
     let first:T.Object3D|undefined,second:T.Object3D|undefined

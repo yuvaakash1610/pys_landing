@@ -1,0 +1,187 @@
+import { DecodedFrameCache } from './frameCache'
+import type { DecodedFrame } from './types'
+
+interface QueueTask {
+  index: number
+  priority: number
+}
+
+interface LoaderOptions {
+  urls: string[]
+  width: number
+  height: number
+  cache: DecodedFrameCache
+  concurrency: number
+  onFrameDecoded?: (index: number) => void
+  onError?: (index: number, err: unknown) => void
+}
+
+async function decodeFromBlob(blob: Blob): Promise<DecodedFrame> {
+  if (typeof createImageBitmap === 'function') {
+    return createImageBitmap(blob)
+  }
+  const objectUrl = URL.createObjectURL(blob)
+  try {
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = objectUrl
+    await img.decode()
+    return img
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}
+
+/**
+ * Deduplicated, bounded-concurrency predictive frame loader.
+ * - Retains compressed Blob cache separately so evicted frames re-decode without re-fetching.
+ * - Prioritizes frames in the active scroll direction + backward buffer + final frame.
+ * - Bounds retries (max 2) and supports clean abort on unmount.
+ */
+export class FrameLoader {
+  private readonly urls: string[]
+  private readonly width: number
+  private readonly height: number
+  private readonly cache: DecodedFrameCache
+  private concurrency: number
+  private readonly onFrameDecoded?: (index: number) => void
+  private readonly onError?: (index: number, err: unknown) => void
+
+  private blobCache = new Map<number, Blob>()
+  private inflight = new Map<number, AbortController>()
+  private retryCounts = new Map<number, number>()
+  private queue: QueueTask[] = []
+  private queuedSet = new Set<number>()
+  private disposed = false
+
+  constructor(options: LoaderOptions) {
+    this.urls = options.urls
+    this.width = options.width
+    this.height = options.height
+    this.cache = options.cache
+    this.concurrency = Math.max(1, options.concurrency)
+    this.onFrameDecoded = options.onFrameDecoded
+    this.onError = options.onError
+  }
+
+  get inflightCount(): number {
+    return this.inflight.size
+  }
+
+  get loadedCount(): number {
+    return this.blobCache.size
+  }
+
+  setConcurrency(n: number) {
+    this.concurrency = Math.max(1, Math.min(8, n))
+    this.pump()
+  }
+
+  /**
+   * Queues a frame index with a priority (lower number = fetched/decoded sooner).
+   */
+  enqueue(index: number, priority: number) {
+    if (this.disposed || index < 0 || index >= this.urls.length) return
+    if (this.cache.has(index) || this.inflight.has(index)) return
+    const attempts = this.retryCounts.get(index) ?? 0
+    if (attempts >= 2) return
+
+    if (this.queuedSet.has(index)) {
+      const existing = this.queue.find((t) => t.index === index)
+      if (existing && priority < existing.priority) {
+        existing.priority = priority
+        this.queue.sort((a, b) => a.priority - b.priority)
+      }
+      return
+    }
+
+    this.queue.push({ index, priority })
+    this.queuedSet.add(index)
+    this.queue.sort((a, b) => a.priority - b.priority)
+    this.pump()
+  }
+
+  /**
+   * Predictively prioritizes a window around `centerIndex` weighted toward scroll direction.
+   */
+  prioritizeWindow(centerIndex: number, direction: 1 | -1, forwardRadius = 14, backwardRadius = 8) {
+    if (this.disposed) return
+    const last = this.urls.length - 1
+    // Always protect first frame, final frame, and exact current frame
+    this.enqueue(centerIndex, 0)
+    this.enqueue(0, 1)
+    this.enqueue(last, 2)
+
+    for (let d = 1; d <= forwardRadius; d++) {
+      this.enqueue(centerIndex + d * direction, 10 + d)
+    }
+    for (let d = 1; d <= backwardRadius; d++) {
+      this.enqueue(centerIndex - d * direction, 30 + d * 2)
+    }
+  }
+
+  /**
+   * Schedules background loading for all remaining frames at low priority.
+   */
+  enqueueRemaining() {
+    if (this.disposed) return
+    for (let i = 0; i < this.urls.length; i++) {
+      this.enqueue(i, 100 + i)
+    }
+  }
+
+  private pump() {
+    while (!this.disposed && this.inflight.size < this.concurrency && this.queue.length > 0) {
+      const task = this.queue.shift()!
+      this.queuedSet.delete(task.index)
+      if (this.cache.has(task.index) || this.inflight.has(task.index)) continue
+      void this.loadOne(task.index)
+    }
+  }
+
+  private async loadOne(index: number) {
+    const controller = new AbortController()
+    this.inflight.set(index, controller)
+
+    try {
+      let blob = this.blobCache.get(index)
+      if (!blob) {
+        const res = await fetch(this.urls[index], { signal: controller.signal, cache: 'force-cache' })
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading frame ${index + 1}`)
+        blob = await res.blob()
+        if (this.disposed) return
+        this.blobCache.set(index, blob)
+      }
+
+      const decoded = await decodeFromBlob(blob)
+      if (this.disposed) {
+        if (typeof ImageBitmap !== 'undefined' && decoded instanceof ImageBitmap) {
+          decoded.close()
+        }
+        return
+      }
+      this.cache.set(index, decoded, this.width, this.height)
+      this.retryCounts.delete(index)
+      this.onFrameDecoded?.(index)
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError' || this.disposed) return
+      const next = (this.retryCounts.get(index) ?? 0) + 1
+      this.retryCounts.set(index, next)
+      this.onError?.(index, err)
+    } finally {
+      this.inflight.delete(index)
+      this.pump()
+    }
+  }
+
+  dispose() {
+    this.disposed = true
+    for (const ctrl of this.inflight.values()) {
+      ctrl.abort()
+    }
+    this.inflight.clear()
+    this.queue.length = 0
+    this.queuedSet.clear()
+    this.blobCache.clear()
+  }
+}
