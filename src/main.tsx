@@ -71,6 +71,7 @@ function App() {
   const badmintonRef=useRef<FootballSequenceHandle>(null)
   const cricketRef=useRef<FootballSequenceHandle>(null)
   const fitnessRef=useRef<FootballSequenceHandle>(null)
+  const salonRef=useRef<FootballSequenceHandle>(null)
   const handleFootballSync=useCallback((opacity:number,frameProgress:number)=>{
     footballRef.current?.sync(opacity,frameProgress)
   },[])
@@ -82,6 +83,9 @@ function App() {
   },[])
   const handleFitnessSync=useCallback((opacity:number,frameProgress:number)=>{
     fitnessRef.current?.sync(opacity,frameProgress)
+  },[])
+  const handleSalonSync=useCallback((opacity:number,frameProgress:number)=>{
+    salonRef.current?.sync(opacity,frameProgress)
   },[])
   useEffect(()=>{
     const media=matchMedia('(prefers-reduced-motion: reduce)')
@@ -110,7 +114,7 @@ function App() {
     <div className="backdrop" aria-hidden="true" />
     <div className="canvas-layer" aria-hidden="true">
       <SceneBoundary onError={handleFallback}>
-        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} onBadmintonSync={handleBadmintonSync} onCricketSync={handleCricketSync} onFitnessSync={handleFitnessSync} />
+        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} onBadmintonSync={handleBadmintonSync} onCricketSync={handleCricketSync} onFitnessSync={handleFitnessSync} onSalonSync={handleSalonSync} />
       </SceneBoundary>
       <FootballSequenceLayer ref={footballRef} reducedMotion={reduced} />
       <FootballSequenceLayer
@@ -145,6 +149,17 @@ function App() {
         zIndex={5}
         layerClassName="fitness-seq-layer"
         primeDelayMs={900}
+      />
+      <FootballSequenceLayer
+        ref={salonRef}
+        reducedMotion={reduced}
+        manifestUrl="/assets/salon-sequence/manifest.json"
+        initialPosterUrl="/assets/salon-sequence/desktop/frame-001.webp?v=4294a3f6"
+        statsKey="__PYS_SALON_SEQ__"
+        mobileFocalX={0.5}
+        zIndex={6}
+        layerClassName="salon-seq-layer"
+        primeDelayMs={1150}
       />
     </div>
     {sceneError&&<div className="scene-error" role="status">3D scene unavailable — please enable hardware acceleration.</div>}
