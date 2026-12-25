@@ -37,7 +37,8 @@ type Props={
   onFitnessSync?:(opacity:number,frameProgress:number)=>void;
   onSalonSync?:(opacity:number,frameProgress:number)=>void;
   onCarwashSync?:(opacity:number,frameProgress:number)=>void;
-  onVenuesSync?:(opacity:number,frameProgress:number)=>void
+  onVenuesSync?:(opacity:number,frameProgress:number)=>void;
+  onExperienceSync?:(opacity:number,frameProgress:number)=>void
 }
 
 function SetPiece({index,name,selected,date,slot,onReady}:{index:number;name:string;selected:number;date:string;slot:string;onReady?:(i:number)=>void}){
@@ -81,7 +82,7 @@ function createBlend(){
   const geo=new T.PlaneGeometry(2,2);quad.add(new T.Mesh(geo,mat))
   return {rt,warmup,quad,cam,mat,dispose:()=>{rt.dispose();warmup.dispose();geo.dispose();mat.dispose()}}
 }
-function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFootballSync,onBadmintonSync,onCricketSync,onFitnessSync,onSalonSync,onCarwashSync,onVenuesSync,initialQuality}:Props&{initialQuality:QualityProfile}){
+function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFootballSync,onBadmintonSync,onCricketSync,onFitnessSync,onSalonSync,onCarwashSync,onVenuesSync,onExperienceSync,initialQuality}:Props&{initialQuality:QualityProfile}){
   const {camera,scene,gl,invalidate,size,setDpr}=useThree()
   const gpuProbe=useMemo(()=>{
     if(typeof window==='undefined')return null
@@ -125,6 +126,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
     stages.delete(5)
     stages.delete(6)
     stages.delete(7)
+    stages.delete(10)
     return stages
   },[chapter,prewarmTarget])
   const onStageReady=useMemo(()=>()=>invalidate(),[invalidate])
@@ -140,7 +142,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
   // prime the next scene. Prioritize the actual destination immediately, while
   // keeping the request deduplicated by the shared loader caches.
   useEffect(()=>{
-    if(chapter>=1&&chapter<=7)return
+    if((chapter>=1&&chapter<=7)||chapter===10)return
     const key=sceneKey(chapter,names[chapter])
     if(sceneStatus(key)==='NOT_REQUESTED')markScene(key,'ASSET_FETCHING')
     primeSceneAssets(chapter,selected,gl)
@@ -150,7 +152,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
   useEffect(()=>{
     if(readyChapter!==chapter)return
     const next=chapter<=6?8:Math.min(10,chapter+1)
-    if(chapter>=10||next<=7||visited.current.has(next))return
+    if(chapter>=9||next<=7||next===10||visited.current.has(next))return
     const timer=setTimeout(()=>{
       if(document.hidden)return
       const key=sceneKey(next,names[next])
@@ -268,6 +270,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
     let salonOpacity=0
     let carwashOpacity=0
     let venuesOpacity=0
+    let experienceOpacity=0
     const footballFrameProgress=clamp((p-0.25)/1.35,0,1)
     const badmintonFrameProgress=clamp((p-1.25)/1.35,0,1)
     const cricketFrameProgress=clamp((p-2.25)/1.35,0,1)
@@ -275,6 +278,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
     const salonFrameProgress=clamp((p-4.25)/1.35,0,1)
     const carwashFrameProgress=clamp((p-5.25)/1.35,0,1)
     const venuesFrameProgress=clamp((p-6.25)/1.35,0,1)
+    const experienceFrameProgress=clamp((p-9.25)/0.75,0,1)
 
     if(p>0.08&&p<1){
       footballOpacity=smoother((p-0.08)/0.84)
@@ -298,6 +302,8 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
       venuesOpacity=p<=6.08?0:smoother((p-6.08)/0.84)
     }else if(p>=6.92&&p<7.92){
       venuesOpacity=p<=7.08?1:1-smoother((p-7.08)/0.84)
+    }else if(p>9.08){
+      experienceOpacity=p>=9.92?1:smoother((p-9.08)/0.84)
     }
 
     onFootballSync?.(footballOpacity,footballFrameProgress)
@@ -307,14 +313,15 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
     onSalonSync?.(salonOpacity,salonFrameProgress)
     onCarwashSync?.(carwashOpacity,carwashFrameProgress)
     onVenuesSync?.(venuesOpacity,venuesFrameProgress)
+    onExperienceSync?.(experienceOpacity,experienceFrameProgress)
 
     // When any 2D sequence completely covers the viewport, skip WebGL rendering (zero wasted GPU work)
-    if(footballOpacity>=0.998||badmintonOpacity>=0.998||cricketOpacity>=0.998||fitnessOpacity>=0.998||salonOpacity>=0.998||carwashOpacity>=0.998||venuesOpacity>=0.998){
+    if(footballOpacity>=0.998||badmintonOpacity>=0.998||cricketOpacity>=0.998||fitnessOpacity>=0.998||salonOpacity>=0.998||carwashOpacity>=0.998||venuesOpacity>=0.998||experienceOpacity>=0.998){
       if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,
-        stage:venuesOpacity>=0.5?7:carwashOpacity>=0.5?6:salonOpacity>=0.5?5:fitnessOpacity>=0.5?4:cricketOpacity>=0.5?3:badmintonOpacity>=0.5?2:1,incoming:null,blend:0,
-        view:venuesOpacity>=0.5?'venues':carwashOpacity>=0.5?'carwash':salonOpacity>=0.5?'salon':fitnessOpacity>=0.5?'fitness':cricketOpacity>=0.5?'cricket':badmintonOpacity>=0.5?'badminton':'football',
-        footballOpacity,badmintonOpacity,cricketOpacity,fitnessOpacity,salonOpacity,carwashOpacity,venuesOpacity,
-        footballFrameProgress,badmintonFrameProgress,cricketFrameProgress,fitnessFrameProgress,salonFrameProgress,carwashFrameProgress,venuesFrameProgress,quality:qualityTier}})
+        stage:experienceOpacity>=0.5?10:venuesOpacity>=0.5?7:carwashOpacity>=0.5?6:salonOpacity>=0.5?5:fitnessOpacity>=0.5?4:cricketOpacity>=0.5?3:badmintonOpacity>=0.5?2:1,incoming:null,blend:0,
+        view:experienceOpacity>=0.5?'experience':venuesOpacity>=0.5?'venues':carwashOpacity>=0.5?'carwash':salonOpacity>=0.5?'salon':fitnessOpacity>=0.5?'fitness':cricketOpacity>=0.5?'cricket':badmintonOpacity>=0.5?'badminton':'football',
+        footballOpacity,badmintonOpacity,cricketOpacity,fitnessOpacity,salonOpacity,carwashOpacity,venuesOpacity,experienceOpacity,
+        footballFrameProgress,badmintonFrameProgress,cricketFrameProgress,fitnessFrameProgress,salonFrameProgress,carwashFrameProgress,venuesFrameProgress,experienceFrameProgress,quality:qualityTier}})
       return
     }
 
@@ -345,6 +352,23 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
         if(bookingObj.userData.index===chapter&&readyChapter!==chapter)queueMicrotask(()=>setReadyChapter(chapter))
         if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,stage:8,
           incoming:null,blend:1-venuesOpacity,view:venuesOpacity>=0.5?'venues':'booking',footballOpacity,badmintonOpacity,cricketOpacity,fitnessOpacity,salonOpacity,carwashOpacity,venuesOpacity,quality:qualityTier}})
+      }else{
+        invalidate()
+      }
+      return
+    }
+
+    // During confirmation → experience fade, render confirmation (stage-9) as the WebGL base underneath
+    if(p>9&&experienceOpacity>0){
+      const confirmObj=scene.children.find(o=>o.name==='stage-9')
+      if(confirmObj){
+        const {name,env,index:stageIndex,ambient,exposure}=confirmObj.userData
+        scene.fog=null;scene.environment=env;scene.environmentIntensity=ambient;gl.toneMappingExposure=exposure
+        applyCameraPose(camera as T.PerspectiveCamera,name,clamp(p-stageIndex+0.5,0,1),size.width)
+        gl.info.reset();gl.setRenderTarget(null);gl.autoClear=true
+        confirmObj.visible=true;gl.render(scene,camera);confirmObj.visible=false
+        if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,stage:9,
+          incoming:10,blend:experienceOpacity,view:experienceOpacity>=0.5?'experience':'confirmation',experienceOpacity,quality:qualityTier}})
       }else{
         invalidate()
       }

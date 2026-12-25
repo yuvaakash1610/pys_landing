@@ -74,6 +74,7 @@ function App() {
   const salonRef=useRef<FootballSequenceHandle>(null)
   const carwashRef=useRef<FootballSequenceHandle>(null)
   const venuesRef=useRef<FootballSequenceHandle>(null)
+  const experienceRef=useRef<FootballSequenceHandle>(null)
   const handleFootballSync=useCallback((opacity:number,frameProgress:number)=>{
     footballRef.current?.sync(opacity,frameProgress)
   },[])
@@ -94,6 +95,9 @@ function App() {
   },[])
   const handleVenuesSync=useCallback((opacity:number,frameProgress:number)=>{
     venuesRef.current?.sync(opacity,frameProgress)
+  },[])
+  const handleExperienceSync=useCallback((opacity:number,frameProgress:number)=>{
+    experienceRef.current?.sync(opacity,frameProgress)
   },[])
   useEffect(()=>{
     const media=matchMedia('(prefers-reduced-motion: reduce)')
@@ -122,7 +126,7 @@ function App() {
     <div className="backdrop" aria-hidden="true" />
     <div className="canvas-layer" aria-hidden="true">
       <SceneBoundary onError={handleFallback}>
-        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} onBadmintonSync={handleBadmintonSync} onCricketSync={handleCricketSync} onFitnessSync={handleFitnessSync} onSalonSync={handleSalonSync} onCarwashSync={handleCarwashSync} onVenuesSync={handleVenuesSync} />
+        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} onBadmintonSync={handleBadmintonSync} onCricketSync={handleCricketSync} onFitnessSync={handleFitnessSync} onSalonSync={handleSalonSync} onCarwashSync={handleCarwashSync} onVenuesSync={handleVenuesSync} onExperienceSync={handleExperienceSync} />
       </SceneBoundary>
       <FootballSequenceLayer ref={footballRef} reducedMotion={reduced} />
       <FootballSequenceLayer
@@ -190,6 +194,17 @@ function App() {
         zIndex={8}
         layerClassName="venues-seq-layer"
         primeDelayMs={1650}
+      />
+      <FootballSequenceLayer
+        ref={experienceRef}
+        reducedMotion={reduced}
+        manifestUrl="/assets/experience-sequence/manifest.json"
+        initialPosterUrl="/assets/experience-sequence/desktop/frame-001.webp?v=a86783ec"
+        statsKey="__PYS_EXPERIENCE_SEQ__"
+        mobileFocalX={0.5}
+        zIndex={9}
+        layerClassName="experience-seq-layer"
+        primeDelayMs={1900}
       />
     </div>
     {sceneError&&<div className="scene-error" role="status">3D scene unavailable — please enable hardware acceleration.</div>}
