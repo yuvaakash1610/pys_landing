@@ -87,6 +87,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
   const [qualityTier,setQualityTier]=useState<QualityTier>(initialQuality.tier)
   const qualityMonitor=useMemo(()=>new AdaptiveQualityMonitor(),[])
   const profile=QUALITY_PROFILES[qualityTier]
+  const diagnosticsEnabled=useMemo(()=>typeof window!=='undefined'&&Boolean((window as Window&{__PYS_ENABLE_DIAGNOSTICS__?:boolean}).__PYS_ENABLE_DIAGNOSTICS__),[])
   const [prewarmTarget,setPrewarmTarget]=useState<number|null>(null)
   const [readyChapter,setReadyChapter]=useState<number|null>(null)
   const lastScrollAt=useRef(0)
@@ -263,7 +264,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
       reportLoading(true)
       // Keep the last valid frame on screen while Suspense prepares a skipped
       // destination. Clearing here produced a blank flash during fast jumps.
-      Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,stage:wanted,
+      if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,stage:wanted,
         incoming:null,blend:0,view:'loading:'+names[wanted],quality:qualityTier,loading:true}})
       return
     }
@@ -287,6 +288,14 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     // frame with missing maps, pale materials, or half-compiled shaders on
     // production/CDN cold starts.
     const warmupStages=[active,...(overlap&&second?[second]:[])].filter((o,i,a)=>o&&!o.userData.gpuReady&&a.indexOf(o)===i)
+    // Do not submit a full-scene warm-up render in the middle of an active
+    // scroll gesture. The previous valid frame remains on screen while the
+    // bounded preparation waits for a quiet window, avoiding multi-hundred-ms
+    // callbacks on fast Salon/Car Wash entries.
+    const quietForWarmup=performance.now()-lastScrollAt.current>180
+    if(warmupStages.length&&!quietForWarmup){
+      invalidate();reportLoading(true);return
+    }
     if(warmupStages.length){
       gl.setRenderTarget(blend.warmup)
       for(const stage of warmupStages)draw(stage)
@@ -325,7 +334,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,initia
     f.last=now;f.frames++
     const metrics={frames:f.frames,drawCalls:gl.info.render.calls,triangles:gl.info.render.triangles,
       textures:gl.info.memory.textures,geometries:gl.info.memory.geometries,webgl:gl.capabilities.isWebGL2,dpr:gl.getPixelRatio(),quality:qualityTier}
-    Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,camera:basePos,stage:active.userData.index,
+    if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,camera:basePos,stage:active.userData.index,
       incoming:overlap&&second?second.userData.index:null,blend:overlap?k:0,view:current.userData.name,...metrics},__PYS_METRICS__:metrics})
   },1)
   return <>{names.map((name,i)=>mountedStages.has(i)&&<Suspense fallback={null} key={i+'-'+name}>

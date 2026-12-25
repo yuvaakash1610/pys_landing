@@ -8,11 +8,16 @@ import {smooth} from './timeline.js'
 export type XYZ=[number,number,number]
 export function useMap(path:string,x=1,y=1,srgb=false){
   const raw=useTexture('/assets/'+path)
+  const gl=useThree(s=>s.gl)
   const map=useMemo(()=>{
     const t=raw.clone(); t.wrapS=t.wrapT=T.RepeatWrapping
-    t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.repeat.set(x,y);t.anisotropy=8;t.needsUpdate=true
+    t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.repeat.set(x,y)
+    // Anisotropy 8 is disproportionately expensive on integrated/mobile GPUs
+    // for these mostly floor-scale maps. Keep the same filtering quality while
+    // capping the sampler cost to a renderer-supported level.
+    t.anisotropy=Math.min(4,gl.capabilities.getMaxAnisotropy());t.needsUpdate=true
     return t
-  },[raw,x,y,srgb])
+  },[raw,x,y,srgb,gl])
   useEffect(()=>()=>map.dispose(),[map])
   return map
 }

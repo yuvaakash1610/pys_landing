@@ -9,7 +9,7 @@ export function markScene(key:string,state:Readiness){
   record.state=state
   record.history.push({state,at})
   records.set(key,record)
-  if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
+  if((location.hostname==='127.0.0.1'||location.hostname==='localhost')&&Boolean((window as Window&{__PYS_ENABLE_DIAGNOSTICS__?:boolean}).__PYS_ENABLE_DIAGNOSTICS__)){
     performance.mark('pys:'+key+':'+state)
     Object.assign(window,{__PYS_READINESS__:Object.fromEntries(records)})
   }
