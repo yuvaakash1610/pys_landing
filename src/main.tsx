@@ -72,6 +72,7 @@ function App() {
   const cricketRef=useRef<FootballSequenceHandle>(null)
   const fitnessRef=useRef<FootballSequenceHandle>(null)
   const salonRef=useRef<FootballSequenceHandle>(null)
+  const carwashRef=useRef<FootballSequenceHandle>(null)
   const handleFootballSync=useCallback((opacity:number,frameProgress:number)=>{
     footballRef.current?.sync(opacity,frameProgress)
   },[])
@@ -86,6 +87,9 @@ function App() {
   },[])
   const handleSalonSync=useCallback((opacity:number,frameProgress:number)=>{
     salonRef.current?.sync(opacity,frameProgress)
+  },[])
+  const handleCarwashSync=useCallback((opacity:number,frameProgress:number)=>{
+    carwashRef.current?.sync(opacity,frameProgress)
   },[])
   useEffect(()=>{
     const media=matchMedia('(prefers-reduced-motion: reduce)')
@@ -114,7 +118,7 @@ function App() {
     <div className="backdrop" aria-hidden="true" />
     <div className="canvas-layer" aria-hidden="true">
       <SceneBoundary onError={handleFallback}>
-        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} onBadmintonSync={handleBadmintonSync} onCricketSync={handleCricketSync} onFitnessSync={handleFitnessSync} onSalonSync={handleSalonSync} />
+        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} onBadmintonSync={handleBadmintonSync} onCricketSync={handleCricketSync} onFitnessSync={handleFitnessSync} onSalonSync={handleSalonSync} onCarwashSync={handleCarwashSync} />
       </SceneBoundary>
       <FootballSequenceLayer ref={footballRef} reducedMotion={reduced} />
       <FootballSequenceLayer
@@ -160,6 +164,17 @@ function App() {
         zIndex={6}
         layerClassName="salon-seq-layer"
         primeDelayMs={1150}
+      />
+      <FootballSequenceLayer
+        ref={carwashRef}
+        reducedMotion={reduced}
+        manifestUrl="/assets/carwash-sequence/manifest.json"
+        initialPosterUrl="/assets/carwash-sequence/desktop/frame-001.webp?v=51fe2b18"
+        statsKey="__PYS_CARWASH_SEQ__"
+        mobileFocalX={0.5}
+        zIndex={7}
+        layerClassName="carwash-seq-layer"
+        primeDelayMs={1400}
       />
     </div>
     {sceneError&&<div className="scene-error" role="status">3D scene unavailable — please enable hardware acceleration.</div>}
