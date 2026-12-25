@@ -54,6 +54,52 @@ test('badminton sequence manifest matches generated files and exact bounds', asy
   }
 })
 
+test('cricket sequence manifest matches generated files and exact bounds', async () => {
+  const cBase = path.resolve(__dirname, '../public/assets/cricket-sequence')
+  const manifest = JSON.parse(await fs.readFile(path.join(cBase, 'manifest.json'), 'utf8'))
+  assert.equal(manifest.frameCount, 119)
+  assert.equal(manifest.firstFrame, 1)
+  assert.equal(manifest.lastFrame, 119)
+  assert.equal(manifest.sourceDimensions.width, 1132)
+  assert.equal(manifest.sourceDimensions.height, 636)
+
+  for (const variantId of ['desktop', 'tablet', 'mobile']) {
+    const v = manifest.variants[variantId]
+    assert.ok(v, `missing variant ${variantId}`)
+    assert.equal(v.frames.length, 119)
+    assert.ok(v.width <= manifest.sourceDimensions.width, `${variantId} must not upscale width`)
+    assert.ok(v.height <= manifest.sourceDimensions.height, `${variantId} must not upscale height`)
+    for (const url of [v.frames[0], v.frames[59], v.frames[118]]) {
+      const cleanRel = url.split('?')[0].replace(/^\/assets\/cricket-sequence\//, '')
+      const stat = await fs.stat(path.join(cBase, cleanRel))
+      assert.ok(stat.size > 5000, `${cleanRel} should be a valid non-trivial WebP`)
+    }
+  }
+})
+
+test('fitness sequence manifest matches generated files and exact bounds', async () => {
+  const fBase = path.resolve(__dirname, '../public/assets/fitness-sequence')
+  const manifest = JSON.parse(await fs.readFile(path.join(fBase, 'manifest.json'), 'utf8'))
+  assert.equal(manifest.frameCount, 96)
+  assert.equal(manifest.firstFrame, 1)
+  assert.equal(manifest.lastFrame, 96)
+  assert.equal(manifest.sourceDimensions.width, 1126)
+  assert.equal(manifest.sourceDimensions.height, 632)
+
+  for (const variantId of ['desktop', 'tablet', 'mobile']) {
+    const v = manifest.variants[variantId]
+    assert.ok(v, `missing variant ${variantId}`)
+    assert.equal(v.frames.length, 96)
+    assert.ok(v.width <= manifest.sourceDimensions.width, `${variantId} must not upscale width`)
+    assert.ok(v.height <= manifest.sourceDimensions.height, `${variantId} must not upscale height`)
+    for (const url of [v.frames[0], v.frames[48], v.frames[95]]) {
+      const cleanRel = url.split('?')[0].replace(/^\/assets\/fitness-sequence\//, '')
+      const stat = await fs.stat(path.join(fBase, cleanRel))
+      assert.ok(stat.size > 5000, `${cleanRel} should be a valid non-trivial WebP`)
+    }
+  }
+})
+
 test('scroll progress maps deterministically to frame indices including exact 0 and 95', () => {
   const clamp = (n, min = 0, max = 1) => (n < min ? min : n > max ? max : n)
   const map = (p, count = 96) => Math.round(clamp(p, 0, 1) * (count - 1))

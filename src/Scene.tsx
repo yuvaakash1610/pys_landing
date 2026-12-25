@@ -32,7 +32,9 @@ type Props={
   fallback:()=>void;
   onStageLoading?:(loading:boolean)=>void;
   onFootballSync?:(opacity:number,frameProgress:number)=>void;
-  onBadmintonSync?:(opacity:number,frameProgress:number)=>void
+  onBadmintonSync?:(opacity:number,frameProgress:number)=>void;
+  onCricketSync?:(opacity:number,frameProgress:number)=>void;
+  onFitnessSync?:(opacity:number,frameProgress:number)=>void
 }
 
 function SetPiece({index,name,selected,date,slot,onReady}:{index:number;name:string;selected:number;date:string;slot:string;onReady?:(i:number)=>void}){
@@ -76,7 +78,7 @@ function createBlend(){
   const geo=new T.PlaneGeometry(2,2);quad.add(new T.Mesh(geo,mat))
   return {rt,warmup,quad,cam,mat,dispose:()=>{rt.dispose();warmup.dispose();geo.dispose();mat.dispose()}}
 }
-function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFootballSync,onBadmintonSync,initialQuality}:Props&{initialQuality:QualityProfile}){
+function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFootballSync,onBadmintonSync,onCricketSync,onFitnessSync,initialQuality}:Props&{initialQuality:QualityProfile}){
   const {camera,scene,gl,invalidate,size,setDpr}=useThree()
   const gpuProbe=useMemo(()=>{
     if(typeof window==='undefined')return null
@@ -110,11 +112,13 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
     visited.current.add(prewarmTarget)
   }
   const mountedStages=useMemo(()=>{
-    // Skip mounting heavy real-time 3D football (1) and badminton (2) stages — both use photorealistic 2D sequences
+    // Skip mounting heavy real-time 3D football (1), badminton (2), cricket (3), and fitness (4) — all use photorealistic 2D sequences
     const stages=new Set<number>([chapter,Math.max(0,chapter-1),Math.min(10,chapter+1)])
     if(prewarmTarget!==null)stages.add(prewarmTarget)
     stages.delete(1)
     stages.delete(2)
+    stages.delete(3)
+    stages.delete(4)
     return stages
   },[chapter,prewarmTarget])
   const onStageReady=useMemo(()=>()=>invalidate(),[invalidate])
@@ -130,7 +134,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
   // prime the next scene. Prioritize the actual destination immediately, while
   // keeping the request deduplicated by the shared loader caches.
   useEffect(()=>{
-    if(chapter===1||chapter===2)return
+    if(chapter>=1&&chapter<=4)return
     const key=sceneKey(chapter,names[chapter])
     if(sceneStatus(key)==='NOT_REQUESTED')markScene(key,'ASSET_FETCHING')
     primeSceneAssets(chapter,selected,gl)
@@ -139,15 +143,15 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
   // Queue the nearest stage in the same loader cache used by the mounted scene.
   useEffect(()=>{
     if(readyChapter!==chapter)return
-    const next=chapter<=1?3:Math.min(10,chapter+1)
-    if(chapter>=10||next===1||next===2||visited.current.has(next))return
+    const next=chapter<=3?5:Math.min(10,chapter+1)
+    if(chapter>=10||next<=4||visited.current.has(next))return
     const timer=setTimeout(()=>{
       if(document.hidden)return
       const key=sceneKey(next,names[next])
       if(sceneStatus(key)==='NOT_REQUESTED')markScene(key,'ASSET_FETCHING')
       primeSceneAssets(next,selected,gl)
       markScene(key,'ASSET_DECODING')
-    },chapter===0?200:300)
+    },chapter===0?250:300)
     return ()=>clearTimeout(timer)
   },[chapter,selected,readyChapter])
   // Track scroll activity without intercepting native scrolling.
@@ -186,7 +190,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
         setPrewarmTarget(next)
       }
     }
-    timer=setTimeout(check,chapter===0?220:chapter===1||chapter===2?180:Math.min(850,profile.prewarmDelayMs))
+    timer=setTimeout(check,chapter===0?220:chapter<=3?180:Math.min(850,profile.prewarmDelayMs))
     return ()=>{
       cancelled=true
       if(timer)clearTimeout(timer)
@@ -219,7 +223,7 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
     // doing so leaves the hero visible while the real destination is loading.
     // Keep the cinematic damping for adjacent chapters, but synchronize large
     // jumps directly to the scroll-authoritative destination.
-    m.current=distance>1.25?m.target:(distance<.0008?m.target:T.MathUtils.damp(m.current,m.target,11,Math.min(dt,.05)))
+    m.current=distance>1.25?m.target:(distance<.0008?m.target:T.MathUtils.damp(m.current,m.target,12.5,Math.min(dt,.05)))
     scene.userData.progress=clamp(m.current,0,10)
     // Animation eligibility is independent from Three.js visibility. World
     // temporarily toggles stage.visible while rendering crossfades, so model
@@ -247,14 +251,20 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
     // Original quintic smootherstep curve (exact zero velocity & acceleration at both ends)
     const smoother=(t:number)=>{const c=clamp(t);return c*c*c*(c*(c*6-15)+10)}
 
-    // Football (stage 1) & Badminton (stage 2) image sequences replace their 3D models inside the master timeline:
+    // Football (1), Badminton (2), Cricket (3), and Fitness (4) image sequences replace their 3D models inside the master timeline:
     //   - intro (0) → football (1): Football fades in over intro WebGL
     //   - football (1) → badminton (2): Badminton fades in over Football (both 2D Canvas, 0 GPU stall)
-    //   - badminton (2) → cricket (3): Badminton fades out over cricket WebGL on exact final frame 096
+    //   - badminton (2) → cricket (3): Cricket fades in over Badminton (both 2D Canvas, 0 GPU stall)
+    //   - cricket (3) → fitness (4): Fitness fades in over Cricket (both 2D Canvas, 0 GPU stall)
+    //   - fitness (4) → salon (5): Fitness fades out over salon WebGL on exact final frame 96
     let footballOpacity=0
     let badmintonOpacity=0
+    let cricketOpacity=0
+    let fitnessOpacity=0
     const footballFrameProgress=clamp((p-0.25)/1.35,0,1)
     const badmintonFrameProgress=clamp((p-1.25)/1.35,0,1)
+    const cricketFrameProgress=clamp((p-2.25)/1.35,0,1)
+    const fitnessFrameProgress=clamp((p-3.25)/1.35,0,1)
 
     if(p>0.08&&p<1){
       footballOpacity=smoother((p-0.08)/0.84)
@@ -262,18 +272,27 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
       footballOpacity=1
       badmintonOpacity=p<=1.08?0:smoother((p-1.08)/0.84)
     }else if(p>=1.92&&p<2.92){
-      badmintonOpacity=p<=2.08?1:1-smoother((p-2.08)/0.84)
+      badmintonOpacity=1
+      cricketOpacity=p<=2.08?0:smoother((p-2.08)/0.84)
+    }else if(p>=2.92&&p<3.92){
+      cricketOpacity=1
+      fitnessOpacity=p<=3.08?0:smoother((p-3.08)/0.84)
+    }else if(p>=3.92&&p<4.92){
+      fitnessOpacity=p<=4.08?1:1-smoother((p-4.08)/0.84)
     }
 
     onFootballSync?.(footballOpacity,footballFrameProgress)
     onBadmintonSync?.(badmintonOpacity,badmintonFrameProgress)
+    onCricketSync?.(cricketOpacity,cricketFrameProgress)
+    onFitnessSync?.(fitnessOpacity,fitnessFrameProgress)
 
-    // When either 2D sequence completely covers the viewport, skip WebGL rendering (zero wasted GPU work)
-    if(footballOpacity>=0.998||badmintonOpacity>=0.998){
+    // When any 2D sequence completely covers the viewport, skip WebGL rendering (zero wasted GPU work)
+    if(footballOpacity>=0.998||badmintonOpacity>=0.998||cricketOpacity>=0.998||fitnessOpacity>=0.998){
       if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,
-        stage:badmintonOpacity>=0.5?2:1,incoming:null,blend:0,
-        view:badmintonOpacity>=0.5?'badminton':'football',footballOpacity,badmintonOpacity,
-        footballFrameProgress,badmintonFrameProgress,quality:qualityTier}})
+        stage:fitnessOpacity>=0.5?4:cricketOpacity>=0.5?3:badmintonOpacity>=0.5?2:1,incoming:null,blend:0,
+        view:fitnessOpacity>=0.5?'fitness':cricketOpacity>=0.5?'cricket':badmintonOpacity>=0.5?'badminton':'football',
+        footballOpacity,badmintonOpacity,cricketOpacity,fitnessOpacity,
+        footballFrameProgress,badmintonFrameProgress,cricketFrameProgress,fitnessFrameProgress,quality:qualityTier}})
       return
     }
 
@@ -287,23 +306,23 @@ function World({motion,chapter,selected,date,slot,fallback,onStageLoading,onFoot
         gl.info.reset();gl.setRenderTarget(null);gl.autoClear=true
         introObj.visible=true;gl.render(scene,camera);introObj.visible=false
         if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,stage:0,
-          incoming:1,blend:footballOpacity,view:footballOpacity>=0.5?'football':'intro',footballOpacity,badmintonOpacity,quality:qualityTier}})
+          incoming:1,blend:footballOpacity,view:footballOpacity>=0.5?'football':'intro',footballOpacity,badmintonOpacity,cricketOpacity,fitnessOpacity,quality:qualityTier}})
       }
       return
     }
 
-    // During badminton → cricket fade, render cricket as the WebGL base underneath
-    if(p>=2&&p<3&&badmintonOpacity>0){
-      const cricketObj=scene.children.find(o=>o.name==='stage-3')
-      if(cricketObj){
-        const {name,env,index:stageIndex,ambient,exposure}=cricketObj.userData
+    // During fitness → salon fade, render salon as the WebGL base underneath
+    if(p>=4&&p<5&&fitnessOpacity>0){
+      const salonObj=scene.children.find(o=>o.name==='stage-5')
+      if(salonObj){
+        const {name,env,index:stageIndex,ambient,exposure}=salonObj.userData
         scene.fog=null;scene.environment=env;scene.environmentIntensity=ambient;gl.toneMappingExposure=exposure
         applyCameraPose(camera as T.PerspectiveCamera,name,clamp(p-stageIndex+0.5,0,1),size.width)
         gl.info.reset();gl.setRenderTarget(null);gl.autoClear=true
-        cricketObj.visible=true;gl.render(scene,camera);cricketObj.visible=false
-        if(cricketObj.userData.index===chapter&&readyChapter!==chapter)queueMicrotask(()=>setReadyChapter(chapter))
-        if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,stage:3,
-          incoming:null,blend:1-badmintonOpacity,view:badmintonOpacity>=0.5?'badminton':'cricket',footballOpacity,badmintonOpacity,quality:qualityTier}})
+        salonObj.visible=true;gl.render(scene,camera);salonObj.visible=false
+        if(salonObj.userData.index===chapter&&readyChapter!==chapter)queueMicrotask(()=>setReadyChapter(chapter))
+        if(diagnosticsEnabled)Object.assign(window,{__PYS_STATE__:{target:m.target,current:p,chapter,stage:5,
+          incoming:null,blend:1-fitnessOpacity,view:fitnessOpacity>=0.5?'fitness':'salon',footballOpacity,badmintonOpacity,cricketOpacity,fitnessOpacity,quality:qualityTier}})
       }else{
         invalidate()
       }

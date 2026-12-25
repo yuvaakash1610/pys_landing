@@ -69,11 +69,19 @@ function App() {
   const dateLabel=dates.find(d=>d.key===date)?.label || date
   const footballRef=useRef<FootballSequenceHandle>(null)
   const badmintonRef=useRef<FootballSequenceHandle>(null)
+  const cricketRef=useRef<FootballSequenceHandle>(null)
+  const fitnessRef=useRef<FootballSequenceHandle>(null)
   const handleFootballSync=useCallback((opacity:number,frameProgress:number)=>{
     footballRef.current?.sync(opacity,frameProgress)
   },[])
   const handleBadmintonSync=useCallback((opacity:number,frameProgress:number)=>{
     badmintonRef.current?.sync(opacity,frameProgress)
+  },[])
+  const handleCricketSync=useCallback((opacity:number,frameProgress:number)=>{
+    cricketRef.current?.sync(opacity,frameProgress)
+  },[])
+  const handleFitnessSync=useCallback((opacity:number,frameProgress:number)=>{
+    fitnessRef.current?.sync(opacity,frameProgress)
   },[])
   useEffect(()=>{
     const media=matchMedia('(prefers-reduced-motion: reduce)')
@@ -102,7 +110,7 @@ function App() {
     <div className="backdrop" aria-hidden="true" />
     <div className="canvas-layer" aria-hidden="true">
       <SceneBoundary onError={handleFallback}>
-        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} onBadmintonSync={handleBadmintonSync} />
+        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} onBadmintonSync={handleBadmintonSync} onCricketSync={handleCricketSync} onFitnessSync={handleFitnessSync} />
       </SceneBoundary>
       <FootballSequenceLayer ref={footballRef} reducedMotion={reduced} />
       <FootballSequenceLayer
@@ -115,6 +123,28 @@ function App() {
         zIndex={3}
         layerClassName="badminton-seq-layer"
         primeDelayMs={420}
+      />
+      <FootballSequenceLayer
+        ref={cricketRef}
+        reducedMotion={reduced}
+        manifestUrl="/assets/cricket-sequence/manifest.json"
+        initialPosterUrl="/assets/cricket-sequence/desktop/frame-001.webp?v=0e23543b"
+        statsKey="__PYS_CRICKET_SEQ__"
+        mobileFocalX={0.5}
+        zIndex={4}
+        layerClassName="cricket-seq-layer"
+        primeDelayMs={650}
+      />
+      <FootballSequenceLayer
+        ref={fitnessRef}
+        reducedMotion={reduced}
+        manifestUrl="/assets/fitness-sequence/manifest.json"
+        initialPosterUrl="/assets/fitness-sequence/desktop/frame-001.webp?v=31df858d"
+        statsKey="__PYS_FITNESS_SEQ__"
+        mobileFocalX={0.5}
+        zIndex={5}
+        layerClassName="fitness-seq-layer"
+        primeDelayMs={900}
       />
     </div>
     {sceneError&&<div className="scene-error" role="status">3D scene unavailable — please enable hardware acceleration.</div>}
