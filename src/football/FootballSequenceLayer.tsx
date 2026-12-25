@@ -21,10 +21,17 @@ export interface FootballSequenceHandle {
 
 interface FootballSequenceLayerProps {
   reducedMotion: boolean
+  manifestUrl?: string
+  initialPosterUrl?: string
+  statsKey?: '__PYS_FOOTBALL_SEQ__' | '__PYS_BADMINTON_SEQ__'
+  mobileFocalX?: number
+  zIndex?: number
+  layerClassName?: string
+  primeDelayMs?: number
 }
 
-const MANIFEST_URL = '/assets/football-sequence/manifest.json'
-const FIRST_FRAME_POSTER = '/assets/football-sequence/desktop/frame-001.webp?v=6bf6ad88'
+const DEFAULT_MANIFEST_URL = '/assets/football-sequence/manifest.json'
+const DEFAULT_FIRST_FRAME_POSTER = '/assets/football-sequence/desktop/frame-001.webp?v=6bf6ad88'
 
 function readDeviceSignals(): DeviceSignals {
   const nav = navigator as Navigator & {
@@ -53,11 +60,23 @@ function readDeviceSignals(): DeviceSignals {
  * - Preserves optimized WebP variants, predictive preloading, bounded LRU cache, and ImageBitmap.close()
  */
 export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, FootballSequenceLayerProps>(
-  function FootballSequenceLayer({ reducedMotion }, ref) {
+  function FootballSequenceLayer(
+    {
+      reducedMotion,
+      manifestUrl = DEFAULT_MANIFEST_URL,
+      initialPosterUrl = DEFAULT_FIRST_FRAME_POSTER,
+      statsKey = '__PYS_FOOTBALL_SEQ__',
+      mobileFocalX = 0.66,
+      zIndex = 2,
+      layerClassName = 'football-seq-layer',
+      primeDelayMs = 150
+    },
+    ref
+  ) {
     const layerRef = useRef<HTMLDivElement>(null)
     const canvasRef = useRef<HTMLCanvasElement>(null)
     const posterRef = useRef<HTMLImageElement>(null)
-    const [posterUrl, setPosterUrl] = useState(FIRST_FRAME_POSTER)
+    const [posterUrl, setPosterUrl] = useState(initialPosterUrl)
 
     const engineRef = useRef<{
       sync: (opacity: number, frameProgress: number) => void
@@ -119,7 +138,7 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
           loadedUrls: loader.loadedCount,
           lastDrawMs: Number(lastDrawMs.toFixed(2))
         }
-        ;(window as Window & { __PYS_FOOTBALL_SEQ__?: SequenceStats }).__PYS_FOOTBALL_SEQ__ = stats
+        ;(window as unknown as Record<string, SequenceStats>)[statsKey] = stats
       }
 
       const drawFrameIndex = (targetIdx: number): boolean => {
@@ -164,7 +183,7 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
         canvasH = nextH
         canvas.width = nextW
         canvas.height = nextH
-        const focalX = window.innerWidth < 760 ? 0.66 : 0.5
+        const focalX = window.innerWidth < 760 ? mobileFocalX : 0.5
         activeRect = computeCoverRect(srcW, srcH, nextW, nextH, focalX, 0.5)
         lastDisplayed = -1
         drawFrameIndex(lastRequested)
@@ -174,7 +193,7 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
         if (startedPreload || disposed || reducedMotion) return
         startedPreload = true
         try {
-          const res = await fetch(MANIFEST_URL, { cache: 'force-cache' })
+          const res = await fetch(manifestUrl, { cache: 'force-cache' })
           if (!res.ok) throw new Error(`HTTP ${res.status}`)
           const loadedManifest = (await res.json()) as FootballSequenceManifest
           if (disposed) return
@@ -187,7 +206,7 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
           srcH = variant.height
           setPosterUrl(variant.frames[0])
 
-          const focalX = window.innerWidth < 760 ? 0.66 : 0.5
+          const focalX = window.innerWidth < 760 ? mobileFocalX : 0.5
           activeRect = computeCoverRect(srcW, srcH, canvasW, canvasH, focalX, 0.5)
           cache = new DecodedFrameCache(selectMemoryBudgetBytes(signals))
           loader = new FrameLoader({
@@ -278,10 +297,10 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
         }
       }
 
-      // Prime frame 001 early so it's decoded BEFORE the intro → football fade begins
+      // Prime frame 001 early so it's decoded before the scene fade begins
       const primeTimer = window.setTimeout(() => {
         if (!disposed) void startLoading()
-      }, 150)
+      }, primeDelayMs)
 
       return () => {
         disposed = true
@@ -292,14 +311,14 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
         loader?.dispose()
         cache?.clear()
       }
-    }, [reducedMotion])
+    }, [reducedMotion, manifestUrl, statsKey, mobileFocalX, primeDelayMs])
 
     return (
       <div
         ref={layerRef}
-        className="football-seq-layer"
+        className={`football-seq-layer ${layerClassName}`}
         aria-hidden="true"
-        style={{ opacity: 0, visibility: 'hidden' }}
+        style={{ opacity: 0, visibility: 'hidden', zIndex }}
       >
         <img
           ref={posterRef}

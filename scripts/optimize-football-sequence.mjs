@@ -13,10 +13,15 @@ const sourceDir = sourceArgIdx !== -1 && process.argv[sourceArgIdx + 1]
   ? process.argv[sourceArgIdx + 1]
   : DEFAULT_SOURCE
 
-const outBase = path.join(projectRoot, 'public', 'assets', 'football-sequence')
+const nameArgIdx = process.argv.indexOf('--name')
+const sequenceName = nameArgIdx !== -1 && process.argv[nameArgIdx + 1]
+  ? process.argv[nameArgIdx + 1]
+  : 'football-sequence'
+
+const outBase = path.join(projectRoot, 'public', 'assets', sequenceName)
 
 const VARIANT_DEFS = [
-  { id: 'desktop', maxWidth: 1124, quality: 88 },
+  { id: 'desktop', maxWidth: 1136, quality: 88 },
   { id: 'tablet', maxWidth: 960, quality: 85 },
   { id: 'mobile', maxWidth: 640, quality: 82 }
 ]
@@ -109,7 +114,7 @@ async function run() {
           return {
             idx,
             bytes: info.size,
-            url: `/assets/football-sequence/${def.id}/${outName}?v=${version}`
+            url: `/assets/${sequenceName}/${def.id}/${outName}?v=${version}`
           }
         })
       )

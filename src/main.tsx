@@ -68,8 +68,12 @@ function App() {
   const offsets=useRef<number[]>([])
   const dateLabel=dates.find(d=>d.key===date)?.label || date
   const footballRef=useRef<FootballSequenceHandle>(null)
+  const badmintonRef=useRef<FootballSequenceHandle>(null)
   const handleFootballSync=useCallback((opacity:number,frameProgress:number)=>{
     footballRef.current?.sync(opacity,frameProgress)
+  },[])
+  const handleBadmintonSync=useCallback((opacity:number,frameProgress:number)=>{
+    badmintonRef.current?.sync(opacity,frameProgress)
   },[])
   useEffect(()=>{
     const media=matchMedia('(prefers-reduced-motion: reduce)')
@@ -98,9 +102,20 @@ function App() {
     <div className="backdrop" aria-hidden="true" />
     <div className="canvas-layer" aria-hidden="true">
       <SceneBoundary onError={handleFallback}>
-        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} />
+        <Scene motion={motion} chapter={chapter} selected={selected} date={dateLabel} slot={slot} fallback={handleFallback} onFootballSync={handleFootballSync} onBadmintonSync={handleBadmintonSync} />
       </SceneBoundary>
       <FootballSequenceLayer ref={footballRef} reducedMotion={reduced} />
+      <FootballSequenceLayer
+        ref={badmintonRef}
+        reducedMotion={reduced}
+        manifestUrl="/assets/badminton-sequence/manifest.json"
+        initialPosterUrl="/assets/badminton-sequence/desktop/frame-001.webp?v=009be183"
+        statsKey="__PYS_BADMINTON_SEQ__"
+        mobileFocalX={0.5}
+        zIndex={3}
+        layerClassName="badminton-seq-layer"
+        primeDelayMs={420}
+      />
     </div>
     {sceneError&&<div className="scene-error" role="status">3D scene unavailable — please enable hardware acceleration.</div>}
     <div className="scrim" aria-hidden="true"/>
