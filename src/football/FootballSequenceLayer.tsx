@@ -123,9 +123,12 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
       let lastDrawMs = 0
       let hasRevealedCanvas = false
       let startedPreload = false
+      const diagnosticsEnabled = Boolean(
+        (window as Window & { __PYS_ENABLE_DIAGNOSTICS__?: boolean }).__PYS_ENABLE_DIAGNOSTICS__
+      )
 
       const publishStats = () => {
-        if (!manifest || !cache || !loader) return
+        if (!diagnosticsEnabled || !manifest || !cache || !loader) return
         const stats: SequenceStats = {
           variant: variantId,
           frameCount: manifest.frameCount,
@@ -215,6 +218,10 @@ export const FootballSequenceLayer = forwardRef<FootballSequenceHandle, Football
             height: variant.height,
             cache,
             concurrency: selectConcurrency(signals),
+            blobBudgetBytes: Math.min(
+              16 * 1024 * 1024,
+              Math.max(4 * 1024 * 1024, selectMemoryBudgetBytes(signals) * 0.18)
+            ),
             onFrameDecoded: (decodedIdx) => {
               if (disposed) return
               if (decodedIdx === lastRequested || !hasRevealedCanvas) {

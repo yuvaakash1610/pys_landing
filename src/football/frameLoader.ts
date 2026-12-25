@@ -6,12 +6,19 @@ interface QueueTask {
   priority: number
 }
 
+interface BlobEntry {
+  blob: Blob
+  bytes: number
+  lastUsed: number
+}
+
 interface LoaderOptions {
   urls: string[]
   width: number
   height: number
   cache: DecodedFrameCache
   concurrency: number
+  blobBudgetBytes?: number
   onFrameDecoded?: (index: number) => void
   onError?: (index: number, err: unknown) => void
 }
@@ -34,7 +41,8 @@ async function decodeFromBlob(blob: Blob): Promise<DecodedFrame> {
 
 /**
  * Deduplicated, bounded-concurrency predictive frame loader.
- * - Retains compressed Blob cache separately so evicted frames re-decode without re-fetching.
+ * - Retains a bounded compressed Blob cache separately so evicted frames can re-decode
+ *   without forcing an immediate network request, without retaining the entire sequence.
  * - Prioritizes frames in the active scroll direction + backward buffer + final frame.
  * - Bounds retries (max 2) and supports clean abort on unmount.
  */
@@ -47,7 +55,10 @@ export class FrameLoader {
   private readonly onFrameDecoded?: (index: number) => void
   private readonly onError?: (index: number, err: unknown) => void
 
-  private blobCache = new Map<number, Blob>()
+  private blobCache = new Map<number, BlobEntry>()
+  private blobBytes = 0
+  private readonly blobBudgetBytes: number
+  private blobTick = 0
   private inflight = new Map<number, AbortController>()
   private retryCounts = new Map<number, number>()
   private queue: QueueTask[] = []
@@ -60,6 +71,7 @@ export class FrameLoader {
     this.height = options.height
     this.cache = options.cache
     this.concurrency = Math.max(1, options.concurrency)
+    this.blobBudgetBytes = Math.max(2 * 1024 * 1024, options.blobBudgetBytes ?? 16 * 1024 * 1024)
     this.onFrameDecoded = options.onFrameDecoded
     this.onError = options.onError
   }
@@ -144,13 +156,17 @@ export class FrameLoader {
     this.inflight.set(index, controller)
 
     try {
-      let blob = this.blobCache.get(index)
+      const cachedBlob = this.blobCache.get(index)
+      let blob = cachedBlob?.blob
+      if (cachedBlob) cachedBlob.lastUsed = ++this.blobTick
       if (!blob) {
         const res = await fetch(this.urls[index], { signal: controller.signal, cache: 'force-cache' })
         if (!res.ok) throw new Error(`HTTP ${res.status} loading frame ${index + 1}`)
         blob = await res.blob()
         if (this.disposed) return
-        this.blobCache.set(index, blob)
+        this.blobCache.set(index, { blob, bytes: blob.size, lastUsed: ++this.blobTick })
+        this.blobBytes += blob.size
+        this.evictBlobsIfNeeded()
       }
 
       const decoded = await decodeFromBlob(blob)
@@ -183,5 +199,24 @@ export class FrameLoader {
     this.queue.length = 0
     this.queuedSet.clear()
     this.blobCache.clear()
+    this.blobBytes = 0
+  }
+
+  private evictBlobsIfNeeded() {
+    while (this.blobBytes > this.blobBudgetBytes && this.blobCache.size > 0) {
+      let victimKey = -1
+      let oldest = Infinity
+      for (const [key, entry] of this.blobCache) {
+        if (entry.lastUsed < oldest) {
+          oldest = entry.lastUsed
+          victimKey = key
+        }
+      }
+      if (victimKey < 0) break
+      const victim = this.blobCache.get(victimKey)
+      if (!victim) break
+      this.blobBytes -= victim.bytes
+      this.blobCache.delete(victimKey)
+    }
   }
 }
