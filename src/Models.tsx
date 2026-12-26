@@ -19,7 +19,7 @@ function screenTexture(invalidate:()=>void) {
     write('9:41',38,49,24,700,'#24221e')
     write('•••  ▰',410,48,22,700,'#24221e')
     round(196,17,120,29,16,'#111214')
-    round(30,88,46,46,13,'#f36e31')
+    round(30,88,46,46,13,'#0247be')
     write('P',42,123,32,800,'#fff7e8')
     write('PickYourSlot',87,121,30,800,'#26221e')
     write('Find your slot',30,207,49,800,'#22211e')
@@ -32,16 +32,16 @@ function screenTexture(invalidate:()=>void) {
       g.save(); g.beginPath(); g.roundRect(30,415,452,265,22); g.clip()
       g.drawImage(photo,30,415,452,265); g.restore()
     }
-    round(45,430,102,35,17,'#f46f32')
+    round(45,430,102,35,17,'#0247be')
     write('SPORTS',58,454,18,800,'#fff')
     write('Football',32,727,35,800,'#24211d')
     write('Explore local pitches',32,760,23,400,'#746b60')
     write('Choose a time',32,830,29,800,'#24211d')
     for (let i=0;i<3;i++) {
-      round(30+i*153,853,141,55,14,i===1?'#ed672d':'#e8e2d6')
+      round(30+i*153,853,141,55,14,i===1?'#0247be':'#e8e2d6')
       write(['09:00','11:30','02:00'][i],52+i*153,889,23,700,i===1?'#fff':'#50483d')
     }
-    round(30,944,452,66,22,'#ed672d')
+    round(30,944,452,66,22,'#0247be')
     write('Explore slots   →',143,988,27,800,'#fff')
     round(188,1080,136,8,4,'#292723')
   }
@@ -322,27 +322,27 @@ function panelTexture(kind:string,date:string,slot:string,selected:number) {
   const text=(s:string,x:number,y:number,size:number,color='#28231f',weight=700)=>{
     g.fillStyle=color;g.font=weight+' '+size+'px Arial';g.fillText(s,x,y)
   }
-  text('PICK YOUR SLOT',32,49,21,'#b34c21',800)
+  text('PICK YOUR SLOT',32,49,21,'#013694',800)
   if(kind==='phone') {
     text('Booking summary',32,150,38)
     text(services[selected].name,32,225,34)
     text(date,32,290,25,'#655c50'); text(slot,32,334,25,'#655c50')
-    g.fillStyle='#e66b32';g.fillRect(32,400,448,65)
+    g.fillStyle='#0247be';g.fillRect(32,400,448,65)
     text('Demo confirmed',128,443,25,'#ffffff')
   } else if(kind==='calendar') {
     text('Your calendar',32,110,39)
     text(date,32,157,24,'#655c50')
     for(let i=0;i<7;i++){
-      g.fillStyle=i===0?'#eb6b31':'#e4ddce';g.fillRect(32+i*65,185,54,60)
+      g.fillStyle=i===0?'#0247be':'#e4ddce';g.fillRect(32+i*65,185,54,60)
       text(String(i+1).padStart(2,'0'),40+i*65,225,21,i===0?'white':'#40372d')
     }
     text('Available slots',32,310,25)
-    text(slot+'   /   '+services[selected].name,32,360,26,'#b34c21')
+    text(slot+'   /   '+services[selected].name,32,360,26,'#013694')
   } else {
     text('Booking confirmed',32,116,36)
     text(services[selected].name+'  ·  '+slot,32,180,27)
     text(date,32,225,24,'#655c50')
-    text('DEMONSTRATION',32,350,20,'#b34c21')
+    text('DEMONSTRATION',32,350,20,'#013694')
   }
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t
 }

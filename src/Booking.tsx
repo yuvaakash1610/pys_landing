@@ -29,8 +29,8 @@ export function BookingScene({confirm,date,slot,selected}:{confirm:boolean;date:
       <TextPanel kind={confirm?'ticket':'calendar'} date={date} slot={slot} selected={selected} position={[0,0,.091]} scale={[2.53,2,1]} />
     </group>
     {confirm && <group position={[-1.5,-1.25,.15]} rotation={[0,.2,-.1]}>
-      <mesh><torusGeometry args={[.46,.095,12,48]}/><meshStandardMaterial color="#e89249" metalness={.8} roughness={.23}/></mesh>
-      <mesh position={[0,0,.1]}><shapeGeometry args={[checkShape]}/><meshStandardMaterial color="#e89249" metalness={.55} roughness={.28} side={THREE.DoubleSide}/></mesh>
+      <mesh><torusGeometry args={[.46,.095,12,48]}/><meshStandardMaterial color="#1f62d6" metalness={.8} roughness={.23}/></mesh>
+      <mesh position={[0,0,.1]}><shapeGeometry args={[checkShape]}/><meshStandardMaterial color="#1f62d6" metalness={.55} roughness={.28} side={THREE.DoubleSide}/></mesh>
     </group>}
   </group>
 }

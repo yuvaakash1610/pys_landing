@@ -50,7 +50,7 @@ function SetPiece({index,name,selected,date,slot,onReady}:{index:number;name:str
     {index===0?<group position={mobile?[.31,1.91,0]:[2.55,.16,0]} scale={mobile?.6:.9}>
       <Product date={date} slot={slot} selected={selected}/>
       <group position={[-.6,0,-1.25]} rotation={[0,0,-.35]}>
-        {[1,1.16].map(v=><mesh key={v} scale={[v*2.75,v*1.8,1]}><ringGeometry args={[.998,1,160]}/><meshBasicMaterial color="#d18c53" transparent opacity={.26} side={T.DoubleSide}/></mesh>)}
+        {[1,1.16].map(v=><mesh key={v} scale={[v*2.75,v*1.8,1]}><ringGeometry args={[.998,1,160]}/><meshBasicMaterial color="#1f62d6" transparent opacity={.26} side={T.DoubleSide}/></mesh>)}
       </group>
     </group>:<BookingScene confirm={index===9} selected={selected} date={date} slot={slot}/>}
   </group>

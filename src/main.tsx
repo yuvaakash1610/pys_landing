@@ -29,7 +29,7 @@ const iconPaths:Record<string,React.ReactNode> = {
 function Icon({name}:{name:string}) {
   return <svg className="service-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{iconPaths[name]}</svg>
 }
-const pickerColors=['#e86632','#b84e27','#9a5a3b','#d98b48','#c7683c','#8f593f']
+const pickerColors=['#0247be','#013694','#0c44a8','#2f6fde','#1854bd','#0a3a8f']
 function ServicePicker({id,value,onChange}:{id:string;value:number;onChange:(value:number)=>void}){
   const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[active,setActive]=useState(0)
   const root=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null)
