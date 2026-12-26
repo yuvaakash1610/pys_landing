@@ -6,13 +6,13 @@ import {SiteNav} from './SiteNav'
 
 type Feature={id:string;title:string;eyebrow:string;description:string;accent:string;tag:string;image:string}
 const features:Feature[]=[
-  {id:'tournament',title:'Tournament',eyebrow:'COMPETE TOGETHER',description:'Run brackets, follow every round and keep the whole group in the game.',accent:'#ef6b3c',tag:'Live bracket',image:'/assets/feature-tournament.webp'},
-  {id:'pay-bill',title:'Pay Bill',eyebrow:'SIMPLE SPLITS',description:'Settle a shared booking in a few taps with a clear, simulated checkout.',accent:'#7b61ff',tag:'Demo payment',image:'/assets/feature-pay-bill.webp'},
-  {id:'hosting-event',title:'Hosting Event',eyebrow:'MAKE IT HAPPEN',description:'Shape the details, choose a venue and publish a memorable plan.',accent:'#2b9b83',tag:'Event draft',image:'/assets/feature-hosting-event.webp'},
-  {id:'groups',title:'Groups',eyebrow:'YOUR PEOPLE',description:'Keep your regulars together with shared activity and member picks.',accent:'#e59b32',tag:'6 members',image:'/assets/feature-groups.webp'},
-  {id:'pys-pass',title:'PYS Pass',eyebrow:'YOUR ACCESS',description:'A premium digital pass for the moments and places you return to.',accent:'#d64e78',tag:'Premium pass',image:'/assets/feature-pys-pass.webp'},
-  {id:'membership',title:'Membership',eyebrow:'MORE IN EVERY VISIT',description:'Compare sample plans and choose the rhythm that fits your play.',accent:'#2087c8',tag:'Sample plans',image:'/assets/feature-membership.webp'},
-  {id:'courses',title:'Courses',eyebrow:'KEEP LEARNING',description:'Discover guided sessions, track progress and book your next lesson.',accent:'#4c9a58',tag:'4 lessons',image:'/assets/feature-courses.webp'},
+  {id:'tournament',title:'Tournament',eyebrow:'COMPETE TOGETHER',description:'Run brackets, follow every round and keep the whole group in the game.',accent:'#0247be',tag:'Live bracket',image:'/assets/feature-tournament-blue.webp'},
+  {id:'pay-bill',title:'Pay Bill',eyebrow:'SIMPLE SPLITS',description:'Settle a shared booking in a few taps with a clear, simulated checkout.',accent:'#7b61ff',tag:'Demo payment',image:'/assets/feature-pay-bill-blue.webp'},
+  {id:'hosting-event',title:'Hosting Event',eyebrow:'MAKE IT HAPPEN',description:'Shape the details, choose a venue and publish a memorable plan.',accent:'#2b9b83',tag:'Event draft',image:'/assets/feature-hosting-event-blue.webp'},
+  {id:'groups',title:'Groups',eyebrow:'YOUR PEOPLE',description:'Keep your regulars together with shared activity and member picks.',accent:'#e59b32',tag:'6 members',image:'/assets/feature-groups-blue.webp'},
+  {id:'pys-pass',title:'PYS Pass',eyebrow:'YOUR ACCESS',description:'A premium digital pass for the moments and places you return to.',accent:'#d64e78',tag:'Premium pass',image:'/assets/feature-pys-pass-blue.webp'},
+  {id:'membership',title:'Membership',eyebrow:'MORE IN EVERY VISIT',description:'Compare sample plans and choose the rhythm that fits your play.',accent:'#2087c8',tag:'Sample plans',image:'/assets/feature-membership-blue.webp'},
+  {id:'courses',title:'Courses',eyebrow:'KEEP LEARNING',description:'Discover guided sessions, track progress and book your next lesson.',accent:'#4c9a58',tag:'4 lessons',image:'/assets/feature-courses-blue.webp'},
 ]
 function FollowScrollPath(){
   const ref=useRef<SVGPathElement>(null)
