@@ -3,7 +3,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 
 const root = path.resolve('public/assets')
-const names = (await fs.readdir(root)).filter((name) => /^(feature|about)-.*\.webp$/i.test(name))
+const names = (await fs.readdir(root)).filter((name) => /^(feature|about)-.*\.webp$/i.test(name) && !name.includes('-blue'))
 
 function rgbToHsl(r, g, b) {
   r /= 255; g /= 255; b /= 255
@@ -40,10 +40,14 @@ for (const name of names) {
   const channels = info.channels
   for (let i = 0; i < data.length; i += channels) {
     const [h, s, l] = rgbToHsl(data[i], data[i + 1], data[i + 2])
-    const warm = (h <= 78 || h >= 338) && s > 0.12
+    // Retint only bright, saturated warm pixels: these are practical lamps,
+    // LED strips and illuminated accents. Lower-luminance warm pixels are
+    // intentionally preserved so sunsets, sunlight, wood and natural warmth
+    // remain photographic instead of turning blue.
+    const warm = (h <= 78 || h >= 338) && s > 0.3 && l > 0.72
     if (!warm) continue
     const distance = h <= 78 ? Math.abs(h - 28) : Math.abs(h - 360)
-    const weight = Math.min(0.92, Math.max(0.42, (1 - distance / 64) * 0.9) * Math.min(1, s * 1.5))
+    const weight = Math.min(0.86, Math.max(0.38, (1 - distance / 64) * 0.82) * Math.min(1, s * 1.35) * ((l - 0.72) / 0.28 + 0.35))
     const targetHue = 216
     const targetSat = Math.min(1, Math.max(s, 0.62))
     const [tr, tg, tb] = hslToRgb(targetHue, targetSat, l)
@@ -51,7 +55,7 @@ for (const name of names) {
     data[i + 1] = Math.round(data[i + 1] * (1 - weight) + tg * weight)
     data[i + 2] = Math.round(data[i + 2] * (1 - weight) + tb * weight)
   }
-  const output = file.replace(/\.webp$/i, '-blue.webp')
+  const output = file.replace(/\.webp$/i, '-blue-natural.webp')
   const temp = `${output}.tmp.webp`
   await sharp(data, { raw: { width: info.width, height: info.height, channels } })
     .webp({ quality: 86, effort: 5 })
