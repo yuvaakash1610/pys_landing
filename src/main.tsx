@@ -20,13 +20,15 @@ gsap.registerPlugin(ScrollTrigger)
 
 const iconPaths:Record<string,React.ReactNode> = {
   football:<><circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.5 4h-5L8 11zM12 3v5m-9 3 5 0m13 0-5 0M6 19l4-4m8 4-4-4"/></>,
-  badminton:<><path d="m7 4 11 11-5 5L3 8zM7 4l-1 8m4-5-1 9m5-5-1 8"/><path d="m16 16 3 3c2 2 5-1 3-3l-3-3"/></>,
-  cricket:<><path d="m5 20 9-12 3 2-8 12zM14 8l3-5 2 1-2 6"/><circle cx="5" cy="7" r="2.5"/></>,
+  badminton:<><ellipse cx="7.1" cy="7.2" rx="4.2" ry="5.1" transform="rotate(-38 7.1 7.2)"/><path d="m9.9 10.3 8.1 8.1m-2.1 2.1 2.1-2.1"/><path d="m16.1 4.2 4.2 2.2-3.8 5.6-3.6-2zM16.1 4.2l-1.7 4.4m5.9-2.2-5.1 2.6"/></>,
+  cricket:<><path d="M3.5 5.2h17v13.6h-17z"/><path d="M7.7 5.2v13.6m4.2-13.6v13.6m4.2-13.6v13.6M3.5 8.6h17m-17 3.4h17m-17 3.4h17"/><path d="m5.1 20.5 4.6-8.7"/><circle cx="17.8" cy="4.2" r="1.6"/></>,
   fitness:<><path d="M7 8v8m10-8v8M4 9v6m16-6v6M7 12h10M4 12h3m10 0h3"/></>,
   salon:<><circle cx="6" cy="18" r="3"/><circle cx="17" cy="18" r="3"/><path d="m8 16 11-13M15 16 5 3m7 9 2 2"/></>,
   carwash:<><path d="m4 14 2-5h12l2 5v5h-2v-2H6v2H4zM4 14h16M7 9l2-3h6l2 3M7 15h2m6 0h2"/><path d="m18 3 .7 1.7L20.5 5l-1.8.6L18 7l-.6-1.4-1.7-.6 1.7-.3z"/></>
 }
 function Icon({name}:{name:string}) {
+  const imageIcon=name==='badminton'?'/assets/badminton-icon-blue.webp':name==='cricket'?'/assets/cricket-nets-icon-blue.webp':null
+  if(imageIcon) return <img className="service-icon service-icon-image" src={imageIcon} alt="" aria-hidden="true" />
   return <svg className="service-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{iconPaths[name]}</svg>
 }
 const pickerColors=['#0247be','#013694','#0c44a8','#2f6fde','#1854bd','#0a3a8f']

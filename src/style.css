@@ -157,6 +157,7 @@ h1 span, .accent { color:var(--accent); }
 .rail-item:first-child { padding-left:0; }
 .rail-item:last-child { border-right:0; }
 .service-icon { width:26px; height:26px; color:#5f92eb; flex:none; }
+.service-icon-image { object-fit:contain; }
 .rail-arrow { margin-left:auto; color:#806f61; opacity:0; }
 .rail-item:hover { color:var(--accent); }
 .rail-item:hover .rail-arrow { opacity:1; }
@@ -620,7 +621,7 @@ html.features-transition-out body{animation:landingFade .52s cubic-bezier(.76,0,
 @media(prefers-reduced-motion:reduce){.feature-particles i,.orbit-card-a,.orbit-card-b{animation:none}}
 .features-page .feature-detail{display:none!important}
 .orbit-service-ring{position:absolute;inset:12px;border-radius:50%;animation:orbitServiceSpin 24s linear infinite}
-.orbit-service{position:absolute;left:50%;top:50%;width:64px;height:64px;border:0;border-radius:50%;background-color:#fff;background-image:url('/assets/pys-service-icons-preview.png');background-repeat:no-repeat;background-size:600% auto;background-position:var(--icon-position) center;box-shadow:0 8px 18px rgba(2,71,190,.16);display:block;overflow:hidden;transform:translate(-50%,-50%) rotate(var(--orbit-angle)) translateY(-170px) rotate(calc(var(--orbit-angle) * -1))}
+.orbit-service{position:absolute;left:50%;top:50%;width:64px;height:64px;border:0;border-radius:50%;background-color:#fff;background-image:url('/assets/pys-service-icons-preview.webp');background-repeat:no-repeat;background-size:600% auto;background-position:var(--icon-position) center;box-shadow:0 8px 18px rgba(2,71,190,.16);display:block;overflow:hidden;transform:translate(-50%,-50%) rotate(var(--orbit-angle)) translateY(-170px) rotate(calc(var(--orbit-angle) * -1))}
 .orbit-service .orbit-glyph{display:none}
 .orbit-service-1{--orbit-angle:0deg;--icon-position:0%}.orbit-service-2{--orbit-angle:60deg;--icon-position:20%}.orbit-service-3{--orbit-angle:120deg;--icon-position:40%}.orbit-service-4{--orbit-angle:180deg;--icon-position:60%}.orbit-service-5{--orbit-angle:240deg;--icon-position:80%}.orbit-service-6{--orbit-angle:300deg;--icon-position:100%}
 @keyframes orbitServiceSpin{to{transform:rotate(360deg)}}

@@ -55,7 +55,7 @@ function screenTexture(invalidate:()=>void) {
   const img=new Image()
   img.onload=()=>{draw(img); t.needsUpdate=true;invalidate()}
   img.onerror=()=>invalidate()
-  img.src='/assets/football.jpg'
+  img.src='/assets/football.webp'
   return t
 }
 

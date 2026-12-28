@@ -24,9 +24,9 @@ const features:Feature[]=[
   {id:'pys-pass',title:'PYS Pass',eyebrow:'YOUR ACCESS',description:'Get one pass and play anywhere, anytime, without paying each time.',accent:'#d64e78',tag:'Play anywhere',image:'/assets/feature-pys-pass-blue-natural.webp'},
   {id:'membership',title:'Membership',eyebrow:'MORE IN EVERY VISIT',description:'Join once and enjoy better game access and priority booking all year.',accent:'#2087c8',tag:'Priority access',image:'/assets/feature-membership-blue-natural.webp'},
   {id:'courses',title:'Courses',eyebrow:'KEEP LEARNING',description:'Learn from expert coaches and level up your game.',accent:'#4c9a58',tag:'Learn from experts',image:'/assets/feature-courses-blue-natural.webp'},
-  {id:'points',title:'Points',eyebrow:'REWARDS THAT MOVE',description:'Earn points on every booking and redeem them for rewards.',accent:'#f0a52b',tag:'Earn rewards',image:'/assets/feature-points-blue-natural.png'},
-  {id:'coupons',title:'Coupons',eyebrow:'SAVE MORE',description:'Unlock exclusive deals and save more on every game.',accent:'#e56b35',tag:'Exclusive deals',image:'/assets/feature-coupons-blue-natural.png'},
-  {id:'stranger-meet',title:'Stranger Meet',eyebrow:'MEET YOUR PEOPLE',description:'Meet new people. Drinks, dinner, business or play.',accent:'#8c63d9',tag:'Meet new people',image:'/assets/feature-stranger-meet-blue-natural.png'},
+  {id:'points',title:'Points',eyebrow:'REWARDS THAT MOVE',description:'Earn points on every booking and redeem them for rewards.',accent:'#f0a52b',tag:'Earn rewards',image:'/assets/feature-points-blue-natural.webp'},
+  {id:'coupons',title:'Coupons',eyebrow:'SAVE MORE',description:'Unlock exclusive deals and save more on every game.',accent:'#e56b35',tag:'Exclusive deals',image:'/assets/feature-coupons-blue-natural.webp'},
+  {id:'stranger-meet',title:'Stranger Meet',eyebrow:'MEET YOUR PEOPLE',description:'Meet new people. Drinks, dinner, business or play.',accent:'#8c63d9',tag:'Meet new people',image:'/assets/feature-stranger-meet-blue-natural.webp'},
 ]
 function FollowScrollPath(){
   const ref=useRef<SVGPathElement>(null)
