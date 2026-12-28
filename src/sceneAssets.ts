@@ -2,7 +2,9 @@ import {useEnvironment,useGLTF} from '@react-three/drei'
 import type {WebGLRenderer} from 'three'
 import {basisExtension} from './Models'
 
-const ACTIVE_PRODUCT_STAGES = new Set([0, 8, 9])
+// The landing hero now uses one composited phone-stack artwork. Keep the GLBs
+// only for the interactive booking and confirmation scenes where they are used.
+const ACTIVE_PRODUCT_STAGES = new Set([8, 9])
 const PRODUCT_ASSETS = [
   '/assets/studio_small_08.hdr',
   '/models/licensed/smartphone.glb',

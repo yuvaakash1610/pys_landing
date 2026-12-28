@@ -1,9 +1,8 @@
 import { Suspense, memo, useMemo, useRef, useState, useEffect, useLayoutEffect } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEnvironment } from '@react-three/drei'
+import { useEnvironment, useTexture } from '@react-three/drei'
 import * as T from 'three'
 import { clamp, services } from './timeline.js'
-import { Product } from './Models'
 import { BookingScene } from './Booking'
 import { applyCameraPose } from './components/three/CameraController'
 import {primeSceneAssets} from './sceneAssets'
@@ -47,15 +46,22 @@ function SetPiece({index,name,selected,date,slot,onReady}:{index:number;name:str
     <directionalLight position={[5,10,7]} color="#ffe6c4" intensity={2.5}/>
     <directionalLight position={[-5,2,4]} color="#ffc096" intensity={1.5}/>
     <directionalLight position={[2,3,-5]} color="#abcaff" intensity={2.8}/>
-    {index===0?<group position={mobile?[.31,1.91,0]:[2.55,.16,0]} scale={mobile?.6:.9}>
-      <Product date={date} slot={slot} selected={selected}/>
-      <group position={[-.6,0,-1.25]} rotation={[0,0,-.35]}>
-        {[1,1.16].map(v=><mesh key={v} scale={[v*2.75,v*1.8,1]}><ringGeometry args={[.998,1,160]}/><meshBasicMaterial color="#1f62d6" transparent opacity={.26} side={T.DoubleSide}/></mesh>)}
-      </group>
-    </group>:<BookingScene confirm={index===9} selected={selected} date={date} slot={slot}/>}
+    {index===0?<group position={mobile?[.31,1.91,0]:[2.35,.2,0]} scale={mobile?.62:.9}>
+      <HeroPhoneStack />
+    </group>:<BookingScene confirm={index===9} selected={selected} date={date} slot={slot}/>} 
   </group>
 }
 const CachedSetPiece=memo(SetPiece)
+
+function HeroPhoneStack(){
+  const texture=useTexture('/assets/pys-hero-phone-stack.webp')
+  texture.colorSpace=T.SRGBColorSpace
+  texture.anisotropy=4
+  return <mesh scale={[6.1,4.07,1]} renderOrder={2}>
+    <planeGeometry args={[1,1]}/>
+    <meshBasicMaterial map={texture} transparent toneMapped={false} depthWrite={false} depthTest={false}/>
+  </mesh>
+}
 function createBlend(){
   const rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
   const warmup=new T.WebGLRenderTarget(4,4,{depthBuffer:true,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
