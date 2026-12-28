@@ -66,6 +66,7 @@ class SceneBoundary extends Component<{children:React.ReactNode;onError:()=>void
 function go(id:string) { document.getElementById(id)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}) }
 function App() {
   const [selected,setSelected]=useState(0)
+  const [nearbyService,setNearbyService]=useState(0)
   const [chapter,setChapter]=useState(0)
   const [reduced,setReduced]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [sceneError,setSceneError]=useState(false)
@@ -270,7 +271,7 @@ function App() {
           <h2 id="venues-title">Find it<br/>nearby<span className="accent">.</span></h2>
           <p>Choose a service to preview your journey. This city and its venues are illustrative.</p>
           <label className="field-label" htmlFor="service-select">Service category</label>
-          <ServicePicker id="service-select" value={selected} onChange={i=>pick(i)}/>
+          <ServicePicker id="service-select" value={nearbyService} options={bookingServices} onChange={i=>{setNearbyService(i);if(i<services.length)pick(i)}}/>
           <div className="chapter-actions"><button className="primary" onClick={()=>go('booking')}>Choose a time <Arrow/></button></div>
         </div>
       </section>
@@ -284,7 +285,6 @@ function App() {
           <fieldset><legend>Date</legend><div className="choices dates">{dates.map(d=><button key={d.key} aria-pressed={date===d.key} onClick={()=>setDate(d.key)}><small>{d.day}</small>{d.date}</button>)}</div></fieldset>
           <fieldset><legend>Time</legend><div className="choices">{slots.map(t=><button key={t} aria-pressed={slot===t} onClick={()=>setSlot(t)}>{t}</button>)}</div></fieldset>
           <div className="chapter-actions"><button className="primary" onClick={()=>go('confirmation')}>Enroll now <Arrow/></button></div>
-          <small className="note">Simulation only. No reservation is made.</small>
         </div>
       </section>
       <section id="confirmation" className="app-showcase" aria-labelledby="app-showcase-title">
@@ -296,6 +296,7 @@ function App() {
           <div className="eyebrow"><span className="eyeline"/> YOUR NEXT EXPERIENCE</div>
           <h2 id="experience-title">Make it yours<span className="accent">.</span></h2>
           <p>Your {services[selected].name.toLowerCase()} experience is ready to explore.</p>
+          <p>Sports and Lifestyle app.</p>
           <div className="chapter-actions"><a className="primary" href="https://play.google.com/store/search?q=pick%20your%20slot&c=apps&hl=en_IN" target="_blank" rel="noreferrer">Visit Pick Your Slot <Arrow/></a><a href="#intro" className="text-action">Back to top ↑</a></div>
         </div>
       </section>
