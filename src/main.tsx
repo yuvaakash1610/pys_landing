@@ -30,11 +30,22 @@ function Icon({name}:{name:string}) {
   return <svg className="service-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{iconPaths[name]}</svg>
 }
 const pickerColors=['#0247be','#013694','#0c44a8','#2f6fde','#1854bd','#0a3a8f']
-function ServicePicker({id,value,onChange}:{id:string;value:number;onChange:(value:number)=>void}){
+const appHighlights=[
+  {title:'DISCOVER NEARBY',copy:'Find the best local services right around you.',image:'/assets/about-discover-blue-natural.webp'},
+  {title:'INSTANT BOOKING',copy:'Grab your spot in just a few taps.',image:'/assets/about-slot-blue-natural.webp'},
+  {title:'MANAGE EASILY',copy:'Keep every booking clear, simple and together.',image:'/assets/about-confirm-blue-natural.webp'},
+  {title:'GLOBAL ACCESS',copy:'Find services wherever you are, whenever you need them.',image:'/assets/about-venue-blue-natural.webp'}
+]
+const bookingServices=[...services,
+  {id:'beauty-parlour',name:'Beauty parlour'},
+  {id:'bike-wash',name:'Bike wash'},
+  {id:'pickle-ball',name:'Pickle ball'},
+  {id:'volley-ball',name:'Volley ball'}]
+function ServicePicker({id,value,onChange,options=services}:{id:string;value:number;onChange:(value:number)=>void;options?:readonly {id:string;name:string}[]}){
   const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[active,setActive]=useState(0)
   const root=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null)
-  const selected=services[value]
-  const filtered=services.map((s,i)=>({s,i})).filter(({s})=>s.name.toLowerCase().includes(query.trim().toLowerCase()))
+  const selected=options[value]||options[0]
+  const filtered=options.map((s,i)=>({s,i})).filter(({s})=>s.name.toLowerCase().includes(query.trim().toLowerCase()))
   useEffect(()=>{const close=(e:PointerEvent)=>{if(root.current&&!root.current.contains(e.target as Node))setOpen(false)};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[])
   useEffect(()=>{if(open){setQuery('');setActive(Math.max(0,filtered.findIndex(x=>x.i===value)));requestAnimationFrame(()=>input.current?.focus())}},[open])
   const choose=(index:number)=>{onChange(index);setOpen(false);setQuery('')}
@@ -61,6 +72,7 @@ function App() {
   const dates=useMemo(()=>sampleDates(),[])
   const [date,setDate]=useState(dates[0].key)
   const [slot,setSlot]=useState(slots[1])
+  const [bookingService,setBookingService]=useState(0)
   const motion=useRef<Motion>({
     target:0,current:0,visible:!document.hidden,reduced,mobile:innerWidth<760
   })
@@ -213,7 +225,7 @@ function App() {
     <main>
       <section id="intro" className="intro" aria-labelledby="intro-title">
         <div className="hero-copy">
-          <div className="eyebrow"><span className="eyeline"/> LOCAL SERVICES, SIMPLIFIED</div>
+          <div className="eyebrow"><span className="eyeline"/> BOOK LOCAL SERVICES INSTANTLY</div>
           <h1 id="intro-title" className="landing-hero-heading">
             <span className="landing-heading-line">
               <span className="landing-heading-word"><span>Your</span></span>{' '}
@@ -225,7 +237,7 @@ function App() {
               <span className="landing-heading-word"><span>slot.</span></span>
             </span>
           </h1>
-          <p>Discover local services, pick a time that works, and make your next plan in a few taps.</p>
+          <p>Want to find and book awesome local services? Check out our simple platform where you can easily discover top-rated salons, sports venues, classes, events, and more—all in one place.</p>
           <div className="hero-actions">
             <a className="primary" href="#football">Explore services <Arrow down/></a>
           </div>
@@ -264,25 +276,20 @@ function App() {
       </section>
       <section id="booking" className="chapter" aria-labelledby="booking-title">
         <div className="chapter-copy booking-copy">
-          <div className="eyebrow"><span className="eyeline"/> BOOKING DEMO</div>
-          <h2 id="booking-title">Pick a slot<span className="accent">.</span></h2>
-          <p>Explore the booking flow with a sample date and time.</p>
+          <h2 id="booking-title">Booking demo<span className="accent">.</span></h2>
+          <p>PickYourSlot is a complete management solution for service providers. There&apos;s no need for a notebook or manual records, because your entire venue (bookings, slots, payments, accounts, happy hours, memberships, courses and customer details) is managed in one platform.</p>
+          <p>AI-powered analysis shows you peak hours, revenue trends and empty slots, so you can make better decisions and grow your business.</p>
           <label className="field-label" htmlFor="booking-service">Service</label>
-          <ServicePicker id="booking-service" value={selected} onChange={i=>pick(i)}/>
+          <ServicePicker id="booking-service" value={bookingService} options={bookingServices} onChange={i=>{setBookingService(i);if(i<services.length)pick(i)}}/>
           <fieldset><legend>Date</legend><div className="choices dates">{dates.map(d=><button key={d.key} aria-pressed={date===d.key} onClick={()=>setDate(d.key)}><small>{d.day}</small>{d.date}</button>)}</div></fieldset>
           <fieldset><legend>Time</legend><div className="choices">{slots.map(t=><button key={t} aria-pressed={slot===t} onClick={()=>setSlot(t)}>{t}</button>)}</div></fieldset>
-          <div className="chapter-actions"><button className="primary" onClick={()=>go('confirmation')}>Confirm demo <Arrow/></button></div>
+          <div className="chapter-actions"><button className="primary" onClick={()=>go('confirmation')}>Enroll now <Arrow/></button></div>
           <small className="note">Simulation only. No reservation is made.</small>
         </div>
       </section>
-      <section id="confirmation" className="chapter" aria-labelledby="confirmation-title">
-        <div className="chapter-copy">
-          <div className="eyebrow"><span className="eyeline"/> DEMO CONFIRMATION</div>
-          <h2 id="confirmation-title">Slot confirmed<span className="accent">.</span></h2>
-          <p>{services[selected].name} · {dateLabel} · {slot}</p>
-          <p className="note">This is a demonstration. No real booking has been made.</p>
-          <div className="chapter-actions"><a className="primary" href="#experience">See the experience <Arrow down/></a><a className="text-action" href="#booking">Edit details</a></div>
-        </div>
+      <section id="confirmation" className="app-showcase" aria-labelledby="app-showcase-title">
+        <div className="app-showcase-heading"><span className="eyebrow"><span className="eyeline"/> WHAT&apos;S IN THE APP</span><h2 id="app-showcase-title">What&apos;s in the <span className="accent">App</span></h2></div>
+        <div className="app-showcase-window"><div className="app-showcase-track">{[...appHighlights,...appHighlights,...appHighlights].map((item,i)=><article className="app-showcase-card" tabIndex={0} key={`${item.title}-${i}`}><div className="app-showcase-image"><img src={item.image} alt=""/></div><h3>{item.title}</h3><p>{item.copy}</p></article>)}</div></div>
       </section>
       <section id="experience" className="chapter final-chapter" aria-labelledby="experience-title">
         <div className="chapter-copy">

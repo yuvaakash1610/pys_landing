@@ -48,19 +48,60 @@ function SetPiece({index,name,selected,date,slot,onReady}:{index:number;name:str
     <directionalLight position={[2,3,-5]} color="#abcaff" intensity={2.8}/>
     {index===0?<group position={mobile?[.31,1.91,0]:[2.35,.2,0]} scale={mobile?.62:.9}>
       <HeroPhoneStack />
-    </group>:<BookingScene confirm={index===9} selected={selected} date={date} slot={slot}/>} 
+    </group>:index===9?null:<BookingScene confirm={false} selected={selected} date={date} slot={slot}/>} 
   </group>
 }
 const CachedSetPiece=memo(SetPiece)
 
 function HeroPhoneStack(){
+  const root=useRef<T.Group>(null)
+  const mesh=useRef<T.Mesh>(null)
+  const {invalidate,scene}=useThree()
   const texture=useTexture('/assets/pys-hero-phone-stack.webp')
+  const entrance=useRef({start:0,done:false})
+  const reduceMotion=useMemo(()=>typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches,[])
   texture.colorSpace=T.SRGBColorSpace
   texture.anisotropy=4
-  return <mesh scale={[6.1,4.07,1]} renderOrder={2}>
-    <planeGeometry args={[1,1]}/>
-    <meshBasicMaterial map={texture} transparent toneMapped={false} depthWrite={false} depthTest={false}/>
-  </mesh>
+  useLayoutEffect(()=>{
+    entrance.current={start:0,done:reduceMotion}
+    if(root.current){root.current.position.y=reduceMotion?0:-.14;root.current.scale.setScalar(reduceMotion?1:.985)}
+    const material=mesh.current?.material
+    if(material && !Array.isArray(material)) material.opacity=reduceMotion?1:0
+    invalidate()
+  },[reduceMotion,invalidate])
+  useFrame(()=>{
+    const stage=findStage(mesh.current)
+    const activeStage=scene.userData.activeStageA as number|undefined
+    // World toggles Three.js visibility only around its manual render calls.
+    // Use the logical active-stage marker instead, otherwise the first frame
+    // would always see the stage as hidden and the entrance could never start.
+    if(!stage||activeStage!==stage.userData.index||entrance.current.done)return
+    if(!entrance.current.start)entrance.current.start=performance.now()
+    const elapsed=performance.now()-entrance.current.start
+    const t=T.MathUtils.clamp((elapsed-180)/1050,0,1)
+    const eased=1-Math.pow(1-t,3)
+    if(root.current){root.current.position.y=-.14*(1-eased);root.current.scale.setScalar(.985+.015*eased)}
+    const material=mesh.current?.material
+    if(material && !Array.isArray(material)) material.opacity=eased
+    if(t>=1){
+      if(material && !Array.isArray(material))material.opacity=1
+      entrance.current.done=true
+    }else invalidate()
+  })
+  return <group ref={root}>
+    <mesh ref={mesh} scale={[6.1,4.07,1]} renderOrder={2}>
+      <planeGeometry args={[1,1]}/>
+      <meshBasicMaterial map={texture} transparent opacity={0} toneMapped={false} depthWrite={false} depthTest={false}/>
+    </mesh>
+  </group>
+}
+function findStage(node:T.Object3D|null){
+  let current=node
+  while(current){
+    if(typeof current.userData?.index==='number')return current
+    current=current.parent
+  }
+  return null
 }
 function createBlend(){
   const rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
