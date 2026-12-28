@@ -735,6 +735,13 @@ html.features-transition-out body{animation:landingFade .52s cubic-bezier(.76,0,
 .about-final-card::after{content:'↗';position:absolute;right:26px;top:24px;font-size:24px;color:#73a4ff;transition:transform .35s}
 .about-final-card:hover{transform:translateY(-7px);border-color:#4d87eb;box-shadow:0 24px 60px rgba(0,0,0,.28)}
 .about-final-card:hover::after{transform:translate(4px,-4px)}
+.about-final-card-art{position:absolute;z-index:1;right:-18px;bottom:-30px;width:57%;height:88%;display:block;pointer-events:none;transition:transform .55s cubic-bezier(.22,1,.36,1),filter .55s ease;filter:drop-shadow(0 16px 24px rgba(0,0,0,.22))}
+.about-final-card-art img{width:100%;height:100%;display:block;object-fit:contain;object-position:center bottom}
+.about-final-card>*:not(.about-final-card-art){position:relative;z-index:2}
+.about-final-card strong,.about-final-card small,.about-final-card b{max-width:58%}
+.about-final-card:hover .about-final-card-art{transform:translate3d(-8px,-9px,0) rotate(2deg) scale(1.05);filter:drop-shadow(0 22px 28px rgba(0,0,0,.3))}
+.about-final-vendor .about-final-card-art{right:-28px;width:61%;bottom:-10px}
+.about-final-vendor:hover .about-final-card-art{transform:translate3d(-7px,-11px,0) rotate(-1.5deg) scale(1.05)}
 .about-final-player{background:linear-gradient(135deg,#123b91,#0753cf)}
 .about-final-vendor{background:linear-gradient(135deg,#27211e,#493326)}
 .about-final-card-kicker{font:600 10px Space Grotesk;letter-spacing:.16em;color:#a9c5ff}
@@ -745,7 +752,7 @@ html.features-transition-out body{animation:landingFade .52s cubic-bezier(.76,0,
 .about-final h2{animation-delay:.08s}.about-final-intro{animation-delay:.16s}.about-final-card:nth-child(1){animation-delay:.24s}.about-final-card:nth-child(2){animation-delay:.32s}
 @keyframes aboutFinalRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.about-final .feature-kicker,.about-final h2,.about-final-intro,.about-final-card{opacity:1;animation:none}}
-@media(max-width:560px){.about-final-actions{grid-template-columns:1fr}.about-final-card{min-height:190px}.about-final-intro{font-size:15px}}
+@media(max-width:560px){.about-final-actions{grid-template-columns:1fr}.about-final-card{min-height:190px}.about-final-intro{font-size:15px}.about-final-card-art{width:53%;height:70%;right:-10px;bottom:-8px}.about-final-vendor .about-final-card-art{width:57%;right:-14px;bottom:-2px}.about-final-card strong,.about-final-card small,.about-final-card b{max-width:64%}}
 @keyframes aboutWord{to{opacity:1;filter:blur(0);transform:none}}@keyframes aboutRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes aboutPhone{from{opacity:0;transform:translateY(28px) rotate(7deg) scale(.96)}to{opacity:1;transform:translateY(0) rotate(7deg) scale(1)}}@keyframes aboutHeroFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-14px,0)}}@keyframes aboutOrbit{to{transform:rotate(360deg)}}@keyframes aboutBob{50%{transform:translateY(-8px)}}@keyframes aboutParticles{to{transform:translate3d(25px,-18px,0)}}@keyframes aboutScreen{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}@keyframes audienceGlow{0%,100%{transform:translate3d(-8%,4%,0) scale(.9);opacity:.35}50%{transform:translate3d(12%,-8%,0) scale(1.1);opacity:.68}}@keyframes audiencePulse{0%,100%{transform:scale(.82);opacity:.38}50%{transform:scale(1.08);opacity:.9}}
 @media(max-width:900px){.about-nav nav{gap:12px;font-size:12px}.about-hero{grid-template-columns:1fr}.about-hero-art{min-height:420px;order:-1}.about-phone{width:min(290px,58%)}.about-story{grid-template-columns:1fr}.mission-grid{grid-template-columns:1fr 1fr}.audience-panel{grid-template-columns:1fr}.service-explorer{grid-template-columns:1fr}.about-ecosystem-grid{grid-template-columns:1fr 1fr}.about-eco-card:nth-child(1),.about-eco-card:nth-child(4){grid-column:span 1}}
 @media(max-width:560px){.about-nav{height:72px;padding:0 18px}.about-nav nav{display:none}.about-hero{min-height:auto;padding:80px 20px 50px}.about-hero-art{min-height:340px}.about-phone{width:230px}.about-float{font-size:8px;padding:10px}.walkthrough-grid{grid-template-columns:1fr}.walkthrough-phone{max-width:290px}.walkthrough-controls button{grid-template-columns:42px 1fr 20px;padding:18px 14px}.mission-grid{grid-template-columns:1fr}.about-story-copy{font-size:17px}.about-ecosystem-grid{grid-template-columns:1fr}.about-eco-card{min-height:230px}.about-final .about-text-link{display:block;margin:24px 0 0}}
