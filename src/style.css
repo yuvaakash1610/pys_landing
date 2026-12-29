@@ -942,3 +942,124 @@ html,body,#root{width:100%;max-width:100%;overflow-x:clip;margin:0;padding:0;min
   .intro .landing-hero-heading { margin: 27px 0 24px; }
   .intro .hero-actions { margin-top: 27px; }
 }
+
+.about-provider-benefits {
+  padding: clamp(70px, 9vw, 140px) clamp(24px, 8vw, 130px);
+  background: #fffdf9;
+  color: #201b18;
+}
+.about-provider-benefits h2 {
+  font-size: clamp(42px, 5.5vw, 84px);
+  line-height: 1.05;
+  letter-spacing: -.065em;
+  margin-top: 24px;
+}
+.about-customer-benefits {
+  background: #f4f6fc;
+}
+.site-footer {
+  background: #f5f8ff;
+  color: #201b18;
+  border-top: 1px solid #d8e3f5;
+}
+.site-footer h3, .footer-contact strong { color: #201b18; }
+.site-footer nav a, .site-footer address, .footer-contact { color: #514b45; }
+.site-footer nav a:hover, .footer-contact a:hover, .footer-address-link:hover { color: #0247be; }
+.site-footer .footer-rule { background: linear-gradient(90deg, #0247be, #9dbbfa); }
+.site-footer .footer-socials a, .site-footer .footer-contact b {
+  background: #e4edff;
+  color: #0247be;
+  border: 1px solid #cbdcf9;
+  box-shadow: 0 8px 20px rgba(2,71,190,.08);
+}
+.site-footer .footer-socials a:hover { background: #0247be; color: #fff; }
+.site-footer .footer-bottom { border-top-color: #d1def2; color: #625d57; }
+.site-footer .footer-logo-image {
+  width: min(300px, 100%);
+  max-height: 245px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  filter: none;
+  box-shadow: none;
+}
+.site-footer {
+  background: #09245c;
+  color: #fff;
+  border-top-color: #234782;
+}
+.site-footer h3, .site-footer .footer-contact strong { color: #fff; }
+.site-footer nav a, .site-footer address, .site-footer .footer-contact {
+  color: #dce7ff;
+}
+.site-footer nav a:hover, .site-footer .footer-contact a:hover,
+.site-footer .footer-address-link:hover { color: #a8c8ff; }
+.site-footer .footer-rule { background: linear-gradient(90deg, #5e9bff, #a8c8ff); }
+.site-footer .footer-socials a, .site-footer .footer-contact b {
+  background: #163979;
+  color: #e8f1ff;
+  border-color: #315591;
+}
+.site-footer .footer-socials a:hover { background: #2454a4; color: #fff; }
+.site-footer .footer-bottom { border-top-color: #315591; color: #c1d2f1; }
+@media (max-width: 560px) {
+  .site-footer .footer-logo-image { width: min(240px, 100%); max-height: 200px; }
+}
+.about-final {
+  background: #fff;
+  color: #201b18;
+}
+.about-final h2 em { color: #0247be; }
+.about-final-intro { color: #655e57; }
+.about-final-card {
+  color: #201b18;
+  border-color: #cfdef7;
+}
+.about-final-player { background: linear-gradient(135deg, #f1f6ff, #dce9ff); }
+.about-final-vendor { background: linear-gradient(135deg, #fff, #edf3ff); }
+.about-final-card-kicker, .about-final-card b, .about-final-card::after { color: #0247be; }
+.about-final-card small { color: #514b45; }
+.about-final-card:hover { box-shadow: 0 24px 60px rgba(2,71,190,.14); }
+@media (max-width: 560px) {
+  .about-provider-benefits .mission-grid { grid-template-columns: 1fr; margin-top: 32px; }
+}
+.about-provider-benefits .mission-grid article {
+  overflow: hidden;
+  padding: 16px 16px 26px;
+  min-height: 0;
+}
+.provider-illustration {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 20px;
+  border-radius: 16px;
+}
+.provider-art-main {
+  transform-origin: 120px 70px;
+  transition: transform .55s cubic-bezier(.22,1,.36,1);
+}
+.about-provider-benefits article:hover .provider-art-main {
+  transform: translateY(-4px) scale(1.045);
+}
+.about-provider-benefits .mission-grid h3 {
+  margin: 12px 0;
+  font-size: clamp(21px, 1.7vw, 28px);
+}
+@supports (animation-timeline: view()) {
+  .about-provider-benefits .mission-grid article {
+    animation: provider-card-enter linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+  @keyframes provider-card-enter {
+    from { opacity: 0; translate: 0 24px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-provider-benefits .mission-grid article { animation: none; }
+  .provider-art-main { transition: none; }
+  .about-provider-benefits article:hover .provider-art-main { transform: none; }
+}
+

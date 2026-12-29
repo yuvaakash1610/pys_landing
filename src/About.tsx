@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SiteFooter } from './SiteFooter'
 import { SiteNav } from './SiteNav'
+import ProviderIllustration from './ProviderIllustration'
 
 const stages = [
   { id:'discover', label:'Discover nearby', title:'Find what fits the moment.', copy:'Browse local sports, fitness, salon and car-wash services in one clear place.', tag:'01 / DISCOVER', image:'/assets/about-discover-blue-natural.webp' },
@@ -38,7 +39,30 @@ export function About(){
       </section>
       <section id="walkthrough" className="about-walkthrough"><div className="about-section-heading"><h2>Find the plan, book the slot,<br/><em>and show up.</em></h2></div><div className="walkthrough-grid"><div className="walkthrough-phone"><div className={`walkthrough-screen ${current.id}`}><img key={current.id} src={current.image} alt=""/><div className="walkthrough-screen-shade"/><div className="walkthrough-screen-copy"><span>{current.tag}</span><strong>{current.title}</strong>{current.copy&&<small>{current.copy}</small>}</div></div></div><div className="walkthrough-controls">{stages.map(item=><button key={item.id} className={item.id===stage?'is-selected':''} onClick={()=>setStage(item.id)}><span aria-label={`Step ${item.tag.split(' ')[0]}`}>{item.tag.split(' ')[0]}</span><b>{item.label}</b><i>↗</i></button>)}</div></div></section>
       <section id="story" className="about-story"><div><span className="feature-kicker">OUR STORY</span><h2>Good plans should feel <em>easy.</em></h2></div><div className="about-story-copy"><p>Pick Your Slot is a service-discovery and booking experience built around the moments people make time for: a game, a workout, a fresh start or a place to gather.</p><p>We bring the customer journey and the venue journey closer together, so discovering availability feels as natural as deciding to show up.</p></div></section>
-      <section className="about-mission"><div className="mission-rail"><span>OUR MISSION</span><span>04 PRINCIPLES</span></div><div className="mission-grid">{['Simplify discovery','Make booking easier','Improve accessibility','Support local providers'].map((item,i)=><article key={item}><span>0{i+1}</span><h3>{item}</h3><p>{['Find useful services without the hunt.','Make the next step clear and shareable.','Keep the experience welcoming and understandable.','Give venues a clearer way to present availability.'][i]}</p></article>)}</div></section>
+      <section className="about-provider-benefits about-customer-benefits">
+        <div className="mission-rail"><span>FOR CUSTOMERS</span><span>04 BENEFITS</span></div>
+        <h2>Benefits for your plans<span className="accent">.</span></h2>
+        <div className="mission-grid">
+          {[
+            ['Discover Nearby', 'Find local sports venues, salons, classes and services in one place.'],
+            ['Book Your Slot Easily', 'Choose a date and time that fits your schedule in a few taps.'],
+            ['Keep Bookings Together', 'Review your booking details and stay on top of your upcoming plans.'],
+            ['Explore More Options', 'Compare services and venues to find the right fit for every plan.']
+          ].map(([title, description], i)=><article key={title}><ProviderIllustration kind={i+4}/><span>0{i+1}</span><h3>{title}</h3><p>{description}</p></article>)}
+        </div>
+      </section>
+      <section className="about-provider-benefits">
+        <div className="mission-rail"><span>FOR SERVICE PROVIDERS</span><span>04 BENEFITS</span></div>
+        <h2>Benefits for your business<span className="accent">.</span></h2>
+        <div className="mission-grid">
+          {[
+            ['Complete Venue Management', 'Manage bookings, slots, payments, accounts, memberships and customers from one platform.'],
+            ['Grow Your Business', 'Reach more local customers and attract new bookings.'],
+            ['Smart Business Insights', 'Track peak hours, revenue trends and empty slots to make smarter decisions.'],
+            ['Save Time and Reduce Manual Work', 'Automate scheduling, records and booking updates so you can focus on running your venue.']
+          ].map(([title, description], i)=><article key={title}><ProviderIllustration kind={i}/><span>0{i+1}</span><h3>{title}</h3><p>{description}</p></article>)}
+        </div>
+      </section>
       <section className="about-audience"><div className="about-section-heading"><span className="feature-kicker">TWO SIDES, ONE FLOW</span><h2>Built for the people<br/><em>who make plans happen.</em></h2></div><div className="audience-tabs" role="tablist"><button className={audience==='customers'?'is-active':''} onClick={()=>setAudience('customers')} role="tab" aria-selected={audience==='customers'}>Customers</button><button className={audience==='partners'?'is-active':''} onClick={()=>setAudience('partners')} role="tab" aria-selected={audience==='partners'}>Venue partners</button></div><div className="audience-panel" key={audience}><div><span className="feature-kicker">{audience==='customers'?'FOR CUSTOMERS':'FOR VENUE PARTNERS'}</span><h3>{audience==='customers'?'A clearer way to show up.':'A clearer way to be found.'}</h3><p>{audience==='customers'?'Discover services, choose a suitable time and move through a calm booking demonstration.':'Present services, communicate availability and give customers a simple route to your venue.'}</p><ul>{(audience==='customers'?['Discover local services','Choose a venue and time','Keep booking details together']:['Present services clearly','Manage availability workflows','Invite the next booking']).map(item=><li key={item}>✓ {item}</li>)}</ul></div><div className="audience-card" style={{backgroundImage:`url(${audience==='customers'?'/assets/about-discover-blue-natural.webp':'/assets/about-venue-blue-natural.webp'})`}}><div className="audience-card-top"><span>{audience==='customers'?'CUSTOMER FLOW':'VENUE VIEW'}</span><i>↗</i></div><strong>{audience==='customers'?'Choose your time.':'Make availability visible.'}</strong><small>{audience==='customers'?'A calmer route from nearby to booked.':'A sharper window into every open slot.'}</small><div className="audience-card-pulse"/></div></div></section>
       <section className="about-services"><div className="about-section-heading"><span className="feature-kicker">SERVICE DISCOVERY</span><h2>More ways to <em>play.</em></h2><p>Explore the categories already represented in the PYS journey.</p></div><div className="service-explorer"><div className="service-list">{services.map(([name,image],i)=><button key={name} className={service===i?'is-active':''} onClick={()=>setService(i)}><img className="service-thumb" src={image} alt=""/><span>0{i+1}</span><b>{name}</b><i>↗</i></button>)}</div><div className="service-preview" key={services[service][0]} style={{backgroundImage:`url(${services[service][1]})`}}><div><span>AVAILABLE TO EXPLORE</span><strong>{services[service][0]}</strong><small>Choose a service, then choose your slot.</small></div></div></div></section>
       <section className="about-ecosystem"><div className="about-section-heading"><span className="feature-kicker">THE PYS ECOSYSTEM</span><h2>Tools for the moments<br/><em>worth showing up for.</em></h2></div><div className="about-ecosystem-grid">{ecosystem.map(([title,eyebrow,image],i)=><a href="/features#explorer" className="about-eco-card" key={title}><img src={image} alt="" decoding="async"/><span>0{i+1} · {eyebrow}</span><strong>{title}</strong><b>Discover ↗</b></a>)}</div></section>
