@@ -9,26 +9,14 @@ const stages = [
   { id:'slot', label:'Choose a slot', title:'Pick a time that works.', copy:'', tag:'03 / CHOOSE', image:'/assets/about-slot-blue-natural.webp' },
   { id:'confirm', label:'Confirm booking', title:'Turn plans into a done deal.', copy:'Review a clearly marked demonstration and keep the next step simple.', tag:'04 / CONFIRM', image:'/assets/about-confirm-blue-natural.webp' },
 ]
-const services = [
-  ['Football','/assets/about-service-football-blue-natural.webp'],['Badminton','/assets/about-service-badminton-blue-natural.webp'],['Cricket nets','/assets/about-service-cricket-blue-natural.webp'],
-  ['Fitness','/assets/about-service-fitness-blue-natural.webp'],['Salon','/assets/about-service-salon-blue-natural.webp'],['Car wash','/assets/about-service-carwash-blue-natural.webp'],
-]
-const ecosystem = [
-  ['Tournament','Compete together','/assets/feature-tournament-blue-natural.webp'],['Pay Bill','Simple splits','/assets/feature-pay-bill-blue-natural.webp'],
-  ['Hosting Event','Make it happen','/assets/feature-hosting-event-blue-natural.webp'],['Groups','Your people','/assets/feature-groups-blue-natural.webp'],
-  ['PYS Pass','Your access','/assets/feature-pys-pass-blue-natural.webp'],['Membership','More in every visit','/assets/feature-membership-blue-natural.webp'],
-  ['Courses','Keep learning','/assets/feature-courses-blue-natural.webp'],
-]
 
 export function About(){
   const [stage,setStage]=useState(stages[0].id)
   const [audience,setAudience]=useState<'customers'|'partners'>('customers')
-  const [service,setService]=useState(0)
   const current=useMemo(()=>stages.find(item=>item.id===stage)??stages[0],[stage])
   // Preload lightweight WebP interactive tab images so switches are instant
   useEffect(()=>{
-    const urls=[...stages.map(s=>s.image),...services.map(([,img])=>img)]
-    urls.forEach(src=>{const img=new Image();img.decoding='async';img.src=src})
+    stages.forEach(s=>{const img=new Image();img.decoding='async';img.src=s.image})
   },[])
   return <div className="about-page">
     <SiteNav kind="about"/>
@@ -64,9 +52,6 @@ export function About(){
         </div>
       </section>
       <section className="about-audience"><div className="about-section-heading"><span className="feature-kicker">TWO SIDES, ONE FLOW</span><h2>Built for the people<br/><em>who make plans happen.</em></h2></div><div className="audience-tabs" role="tablist"><button className={audience==='customers'?'is-active':''} onClick={()=>setAudience('customers')} role="tab" aria-selected={audience==='customers'}>Customers</button><button className={audience==='partners'?'is-active':''} onClick={()=>setAudience('partners')} role="tab" aria-selected={audience==='partners'}>Venue partners</button></div><div className="audience-panel" key={audience}><div><span className="feature-kicker">{audience==='customers'?'FOR CUSTOMERS':'FOR VENUE PARTNERS'}</span><h3>{audience==='customers'?'A clearer way to show up.':'A clearer way to be found.'}</h3><p>{audience==='customers'?'Discover services, choose a suitable time and move through a calm booking demonstration.':'Present services, communicate availability and give customers a simple route to your venue.'}</p><ul>{(audience==='customers'?['Discover local services','Choose a venue and time','Keep booking details together']:['Present services clearly','Manage availability workflows','Invite the next booking']).map(item=><li key={item}>✓ {item}</li>)}</ul></div><div className="audience-card" style={{backgroundImage:`url(${audience==='customers'?'/assets/about-discover-blue-natural.webp':'/assets/about-venue-blue-natural.webp'})`}}><div className="audience-card-top"><span>{audience==='customers'?'CUSTOMER FLOW':'VENUE VIEW'}</span><i>↗</i></div><strong>{audience==='customers'?'Choose your time.':'Make availability visible.'}</strong><small>{audience==='customers'?'A calmer route from nearby to booked.':'A sharper window into every open slot.'}</small><div className="audience-card-pulse"/></div></div></section>
-      <section className="about-services"><div className="about-section-heading"><span className="feature-kicker">SERVICE DISCOVERY</span><h2>More ways to <em>play.</em></h2><p>Explore the categories already represented in the PYS journey.</p></div><div className="service-explorer"><div className="service-list">{services.map(([name,image],i)=><button key={name} className={service===i?'is-active':''} onClick={()=>setService(i)}><img className="service-thumb" src={image} alt=""/><span>0{i+1}</span><b>{name}</b><i>↗</i></button>)}</div><div className="service-preview" key={services[service][0]} style={{backgroundImage:`url(${services[service][1]})`}}><div><span>AVAILABLE TO EXPLORE</span><strong>{services[service][0]}</strong><small>Choose a service, then choose your slot.</small></div></div></div></section>
-      <section className="about-ecosystem"><div className="about-section-heading"><span className="feature-kicker">THE PYS ECOSYSTEM</span><h2>Tools for the moments<br/><em>worth showing up for.</em></h2></div><div className="about-ecosystem-grid">{ecosystem.map(([title,eyebrow,image],i)=><a href="/features#explorer" className="about-eco-card" key={title}><img src={image} alt="" decoding="async"/><span>0{i+1} · {eyebrow}</span><strong>{title}</strong><b>Discover ↗</b></a>)}</div></section>
-      <section className="about-final"><span className="feature-kicker">YOUR NEXT MOVE</span><h2>Make your next move<br/><em>with Pick Your Slot.</em></h2><p className="about-final-intro">One simple flow for the people booking the moment and the venues making it happen.</p><div className="about-final-actions"><a className="about-final-card about-final-player" href="https://play.google.com/store/search?q=pick%20your%20slot&c=apps&hl=en_IN" target="_blank" rel="noreferrer"><span className="about-final-card-art" aria-hidden="true"><img src="/assets/about-cta-player.webp" alt="" /></span><span className="about-final-card-kicker">FOR PLAYERS</span><strong>Find your next slot.</strong><small>Download the app and book in seconds.</small><b>Download the App ↗</b></a><a className="about-final-card about-final-vendor" href="https://wa.me/917200008383?text=I%20am%20a%20vendor%20and%20I%20want%20to%20enrol" target="_blank" rel="noreferrer"><span className="about-final-card-art" aria-hidden="true"><img src="/assets/about-cta-vendor.webp" alt="" /></span><span className="about-final-card-kicker">FOR VENUE OWNERS</span><strong>Grow with Pick Your Slot.</strong><small>Put your venue in front of more people.</small><b>Enroll Now on WhatsApp ↗</b></a></div></section>
       <SiteFooter/>
     </main>
   </div>

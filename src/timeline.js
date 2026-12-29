@@ -1,5 +1,5 @@
 // Scroll position maps to a deterministic chapter coordinate.
-export const chapters = ['intro', 'football', 'badminton', 'cricket', 'fitness', 'salon', 'carwash', 'venues', 'booking', 'confirmation', 'experience']
+export const chapters = ['intro', 'football', 'badminton', 'cricket', 'fitness', 'salon', 'carwash', 'venues', 'booking', 'confirmation']
 export const services = [
   { id: 'football', name: 'Football', description: 'From floodlit pitches to your next five-a-side, find a place to play close to you.' },
   { id: 'badminton', name: 'Badminton', description: 'Discover indoor courts for a quick rally or a full evening of play.' },
