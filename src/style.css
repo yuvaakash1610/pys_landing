@@ -928,3 +928,17 @@ html,body,#root{width:100%;max-width:100%;overflow-x:clip;margin:0;padding:0;min
 .football-seq-canvas.is-ready {
   opacity: 1;
 }
+
+/* Give the landing introduction room to breathe beside the product artwork. */
+@media (min-width: 760px) {
+  .intro .hero-copy { top: 56%; }
+  .intro .landing-hero-heading { margin: 34px 0 32px; }
+  .intro .hero-copy > p { line-height: 1.65; }
+  .intro .hero-actions { margin-top: 38px; }
+}
+
+@media (min-width: 760px) and (max-height: 760px) {
+  .intro .hero-copy { top: 53%; }
+  .intro .landing-hero-heading { margin: 27px 0 24px; }
+  .intro .hero-actions { margin-top: 27px; }
+}
