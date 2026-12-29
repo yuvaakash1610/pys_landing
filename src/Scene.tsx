@@ -57,7 +57,7 @@ function HeroPhoneStack(){
   const root=useRef<T.Group>(null)
   const mesh=useRef<T.Mesh>(null)
   const {invalidate,scene}=useThree()
-  const texture=useTexture('/assets/pys-hero-phone-stack.webp')
+  const texture=useTexture('/assets/pys-landing-silver-phone.webp')
   const entrance=useRef({start:0,done:false})
   const reduceMotion=useMemo(()=>typeof window!=='undefined'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches,[])
   texture.colorSpace=T.SRGBColorSpace
@@ -89,7 +89,7 @@ function HeroPhoneStack(){
     }else invalidate()
   })
   return <group ref={root}>
-    <mesh ref={mesh} scale={[6.1,4.07,1]} renderOrder={2}>
+    <mesh ref={mesh} scale={[5.4,3.834,1]} renderOrder={2}>
       <planeGeometry args={[1,1]}/>
       <meshBasicMaterial map={texture} transparent opacity={0} toneMapped={false} depthWrite={false} depthTest={false}/>
     </mesh>
