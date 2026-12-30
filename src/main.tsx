@@ -254,6 +254,7 @@ function App() {
           <ServicePicker id="booking-service" value={bookingService} options={bookingServices} onChange={i=>{setBookingService(i);if(i<services.length)pick(i)}}/>
           <fieldset><legend>Date</legend><div className="choices dates">{dates.map(d=><button key={d.key} aria-pressed={date===d.key} onClick={()=>setDate(d.key)}><small>{d.day}</small>{d.date}</button>)}</div></fieldset>
           <fieldset><legend>Time</legend><div className="choices">{slots.map(t=><button key={t} aria-pressed={slot===t} onClick={()=>setSlot(t)}>{t}</button>)}</div></fieldset>
+          <div className="chapter-actions"><a className="primary" href="https://wa.me/917200008383?text=I%20am%20a%20vendor%20and%20I%20want%20to%20enrol" target="_blank" rel="noreferrer">Enroll now <Arrow/></a></div>
         </div>
       </section>
       <section id="confirmation" className="app-showcase" aria-labelledby="app-showcase-title">
