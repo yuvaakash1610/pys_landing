@@ -257,7 +257,7 @@ function App() {
         </div>
       </section>
       <section id="confirmation" className="app-showcase" aria-labelledby="app-showcase-title">
-        <div className="app-showcase-heading"><span className="eyebrow"><span className="eyeline"/> WHAT&apos;S IN THE APP</span><h2 id="app-showcase-title">What&apos;s in the <span className="accent">App</span></h2></div>
+        <div className="app-showcase-heading"><h2 id="app-showcase-title">What&apos;s in the <span className="accent">App</span></h2></div>
         <div className="app-showcase-window"><div className="app-showcase-track">{[...appHighlights,...appHighlights,...appHighlights].map((item,i)=><article className="app-showcase-card" tabIndex={0} key={`${item.title}-${i}`}><div className="app-showcase-image"><img src={item.image} alt=""/></div><h3>{item.title}</h3><p>{item.copy}</p></article>)}</div></div>
       </section>
       <NextMoveSection id="next-move"/>
